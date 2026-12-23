@@ -8,7 +8,9 @@
   <meta http-equiv="Expires" content="0" />
   <title>C Wellness Care Tracker | ระบบรายงานอาการคนไข้ผ่าน LINE</title>
 
-  <!-- Google Fonts: Prompt -->
+  <!-- Preconnect to Google Apps Script & Fonts เพื่อลดเวลาเชื่อมต่อครั้งแรก -->
+  <link rel="preconnect" href="https://script.google.com" />
+  <link rel="preconnect" href="https://script.googleusercontent.com" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
@@ -38,6 +40,10 @@
     .no-scrollbar {
       -ms-overflow-style: none;
       scrollbar-width: none;
+    }
+    .perf-card {
+      content-visibility: auto;
+      contain-intrinsic-size: 0 220px;
     }
   </style>
 </head>
@@ -1836,7 +1842,45 @@
       }
     }
 
+    function saveCachedDashboardState(userId, state) {
+      if (!userId || !state || state.status !== "success") return;
+      try {
+        localStorage.setItem("cwellness_cache_" + userId, JSON.stringify({
+          ts: Date.now(),
+          data: state
+        }));
+      } catch (e) {}
+    }
+
+    function getCachedDashboardState(userId) {
+      if (!userId) return null;
+      try {
+        const raw = localStorage.getItem("cwellness_cache_" + userId);
+        if (!raw) return null;
+        const parsed = JSON.parse(raw);
+        // ใช้แคชได้ภายใน 24 ชั่วโมง และอัปเดตข้อมูลล่าสุดเบื้องหลังเสมอ
+        if (parsed && parsed.data && (Date.now() - (parsed.ts || 0)) < 86400000) {
+          return parsed.data;
+        }
+      } catch (e) {}
+      return null;
+    }
+
+    function clearCachedDashboardState(userId) {
+      try {
+        if (userId) {
+          localStorage.removeItem("cwellness_cache_" + userId);
+        }
+        Object.keys(localStorage).forEach(function (k) {
+          if (k.indexOf("cwellness_cache_") === 0) {
+            localStorage.removeItem(k);
+          }
+        });
+      } catch (e) {}
+    }
+
     function handleLogoutSession() {
+      clearCachedDashboardState(lineProfile.userId);
       try {
         localStorage.removeItem("cwellness_session_user_id");
         localStorage.removeItem("cwellness_session_name");
@@ -1851,27 +1895,51 @@
 
     /**
      * ดึงข้อมูลสิทธิ์และ Dashboard ของผู้ใช้จาก Google Apps Script
-     * รองรับทั้ง google.script.run (เร็วและไม่ติด CORS เมื่อรันบน script.google.com) และ Fetch API
+     * ใช้เทคนิค Stale-While-Revalidate: แสดงข้อมูลจากแคชทันที (0ms) แล้วอัปเดตข้อมูลล่าสุดเบื้องหลัง
      */
-    async function refreshUserContext() {
-      showOnlyView("viewLoading");
-      document.getElementById("headerSubtitle").textContent = "กำลังตรวจสอบสิทธิ์: " + (lineProfile.displayName || lineProfile.userId);
+    async function refreshUserContext(forceLoadingScreen) {
+      const cached = !forceLoadingScreen ? getCachedDashboardState(lineProfile.userId) : null;
+      const subtitleEl = document.getElementById("headerSubtitle");
+
+      if (cached && cached.authState === "ACTIVE") {
+        appState = cached;
+        routeViewByAuthState(cached);
+        if (subtitleEl) {
+          subtitleEl.textContent = (cached.user && cached.user.full_name ? cached.user.full_name + " • " : "") + "กำลังอัปเดต...";
+        }
+      } else {
+        showOnlyView("viewLoading");
+        if (subtitleEl) {
+          subtitleEl.textContent = "กำลังตรวจสอบสิทธิ์: " + (lineProfile.displayName || lineProfile.userId);
+        }
+      }
 
       try {
         const result = await fetchContextFromGas(lineProfile.userId);
 
         if (!result || result.status !== "success") {
-          showGlobalAlert((result && result.message) || "ไม่สามารถดึงข้อมูลผู้ใช้งานได้", "error");
-          routeViewByAuthState({ authState: "UNREGISTERED", user: null });
+          if (!cached) {
+            showGlobalAlert((result && result.message) || "ไม่สามารถดึงข้อมูลผู้ใช้งานได้", "error");
+            routeViewByAuthState({ authState: "UNREGISTERED", user: null });
+          }
           return;
         }
 
         appState = result;
+        if (result.authState === "ACTIVE") {
+          saveCachedDashboardState(lineProfile.userId, result);
+        } else {
+          clearCachedDashboardState(lineProfile.userId);
+        }
         routeViewByAuthState(result);
       } catch (err) {
         console.error("refreshUserContext Error:", err);
-        showGlobalAlert("เชื่อมต่อฐานข้อมูลไม่สำเร็จ: " + err.message, "error");
-        routeViewByAuthState({ authState: "UNREGISTERED", user: null });
+        if (!cached) {
+          showGlobalAlert("เชื่อมต่อฐานข้อมูลไม่สำเร็จ: " + err.message, "error");
+          routeViewByAuthState({ authState: "UNREGISTERED", user: null });
+        } else if (subtitleEl && cached.user && cached.user.full_name) {
+          subtitleEl.textContent = cached.user.full_name;
+        }
       }
     }
 
@@ -1943,7 +2011,8 @@
         populateRelativeView(state);
         showOnlyView("viewRelative");
       } else if (role === "ADMIN") {
-        populateCaregiverView(state);
+        // โหลดเฉพาะหน้า Admin ก่อน และค่อยสร้างฟอร์มเฝ้าไข้แบบ Lazy เมื่อ Admin กดเข้าใช้งานจริง
+        adminCaregiverViewDirty = true;
         populateAdminView(state);
         showOnlyView("viewAdmin");
       }
@@ -2368,30 +2437,42 @@
      * 5. การทำงานของหน้าพนักงานเฝ้าไข้ (CAREGIVER Flow)
      * ========================================================================
      */
+    let currentCaregiverTab = "form";
+    let caregiverHistoryDirty = true;
+    let adminCaregiverViewDirty = true;
+
     function populateCaregiverView(state) {
+      if (state && state.authState === "ACTIVE" && lineProfile.userId) {
+        saveCachedDashboardState(lineProfile.userId, state);
+      }
       const selectEl = document.getElementById("repPatientSelect");
       const filterEl = document.getElementById("cgHistoryFilterPatient");
-
-      selectEl.innerHTML = '<option value="" selected>-- เลือกรายชื่อคนไข้ --</option>';
 
       const activePatients = (state.patients || []).filter(function (p) {
         return p.patient_status === "ACTIVE";
       });
 
-      // ฟอร์มบันทึกอาการ: พนักงานสามารถเลือกชื่อคนไข้คนใดก็ได้ที่ ACTIVE
+      // ฟอร์มบันทึกอาการ: ใช้ DocumentFragment ลด DOM Reflow
+      selectEl.innerHTML = '<option value="" selected>-- เลือกรายชื่อคนไข้ --</option>';
+      const selFrag = document.createDocumentFragment();
       activePatients.forEach(function (p) {
         const opt = document.createElement("option");
         opt.value = p.patient_id;
         opt.textContent = p.full_name;
-        selectEl.appendChild(opt);
+        selFrag.appendChild(opt);
       });
+      selectEl.appendChild(selFrag);
 
       // ตัวกรองประวัติย้อนหลัง:
       // หากเป็น CAREGIVER ให้แสดงเฉพาะคนไข้ที่ตนเองเคยรายงาน (หากยังไม่เคยรายงานใครเลย จะแสดงว่ายังไม่มีประวัติ)
       const isCaregiverUser = (state.user && state.user.role === "CAREGIVER");
       const reportedIds = state.reportedPatientIds || [];
+      const reportedSet = {};
+      reportedIds.forEach(function (id) { reportedSet[id] = true; });
+      (state.reports || []).forEach(function (r) { if (r.patient_id) reportedSet[r.patient_id] = true; });
+
       const reportedPatients = activePatients.filter(function (p) {
-        return reportedIds.indexOf(p.patient_id) !== -1 || (state.reports || []).some(function (r) { return r.patient_id === p.patient_id; });
+        return Boolean(reportedSet[p.patient_id]);
       });
 
       filterEl.innerHTML = "";
@@ -2400,19 +2481,27 @@
       } else {
         filterEl.innerHTML = '<option value="ALL">แสดงคนไข้ที่เคยรายงานทั้งหมด</option>';
         const filterPatients = isCaregiverUser ? reportedPatients : activePatients;
+        const filtFrag = document.createDocumentFragment();
         filterPatients.forEach(function (p) {
           const fOpt = document.createElement("option");
           fOpt.value = p.patient_id;
           fOpt.textContent = p.full_name;
-          filterEl.appendChild(fOpt);
+          filtFrag.appendChild(fOpt);
         });
+        filterEl.appendChild(filtFrag);
       }
 
       document.getElementById("selectedPatientInfoCard").classList.add("hidden");
-      renderCaregiverHistory();
+      adminCaregiverViewDirty = false;
+      caregiverHistoryDirty = true;
+      if (currentCaregiverTab === "history") {
+        renderCaregiverHistory();
+        caregiverHistoryDirty = false;
+      }
     }
 
     function switchCaregiverTab(tab) {
+      currentCaregiverTab = tab;
       const formSec = document.getElementById("cgSectionForm");
       const histSec = document.getElementById("cgSectionHistory");
       const btnForm = document.getElementById("cgTabBtnForm");
@@ -2428,7 +2517,10 @@
         histSec.classList.remove("hidden");
         btnHist.className = "py-2 text-xs font-semibold rounded-lg bg-white text-emerald-700 shadow-sm transition";
         btnForm.className = "py-2 text-xs font-semibold rounded-lg text-slate-600 hover:text-slate-800 transition";
-        renderCaregiverHistory();
+        if (caregiverHistoryDirty) {
+          renderCaregiverHistory();
+          caregiverHistoryDirty = false;
+        }
       }
     }
 
@@ -2674,6 +2766,10 @@
       if (!r) {
         showGlobalAlert("ไม่พบข้อมูลรายงานที่ต้องการแก้ไข", "error");
         return;
+      }
+
+      if (adminCaregiverViewDirty && appState) {
+        populateCaregiverView(appState);
       }
 
       resetSymptomFormFields();
@@ -3024,6 +3120,9 @@
      * ========================================================================
      */
     function populateRelativeView(state) {
+      if (state && state.authState === "ACTIVE" && lineProfile.userId) {
+        saveCachedDashboardState(lineProfile.userId, state);
+      }
       const patients = state.patients || [];
       const tabsContainer = document.getElementById("relativePatientTabs");
       const profileCard = document.getElementById("relativePatientProfileCard");
@@ -3094,7 +3193,25 @@
      * 7. การทำงานของหน้าผู้ดูแลระบบ (ADMIN Management View)
      * ========================================================================
      */
+    let currentAdminTab = "users";
+    let adminTabDirty = { users: true, access: true, patients: true, reports: true };
+
+    function renderAdminTabIfNeeded(tab) {
+      if (!appState || !adminTabDirty[tab]) return;
+      if (tab === "users") {
+        renderAdminUsersList(appState.users || []);
+      } else if (tab === "access") {
+        renderAdminAccessSection(appState.patients || [], appState.users || [], appState.relativeAccess || []);
+      } else if (tab === "patients") {
+        renderAdminPatientsList(appState.patients || []);
+      } else if (tab === "reports") {
+        renderAdminReportsSection(appState.patients || [], appState.reports || []);
+      }
+      adminTabDirty[tab] = false;
+    }
+
     function switchAdminTab(tab) {
+      currentAdminTab = tab;
       const tabs = {
         users: { sec: "admSectionUsers", btn: "admTabUsers" },
         access: { sec: "admSectionAccess", btn: "admTabAccess" },
@@ -3113,14 +3230,23 @@
           bEl.className = "py-2 rounded-lg text-slate-600 transition";
         }
       });
+
+      // สร้างเนื้อหาเฉพาะแท็บที่เปิดดูจริง (Lazy Rendering เพื่อความไวสูงสุด)
+      renderAdminTabIfNeeded(tab);
     }
 
     function openCaregiverFormForAdmin() {
+      if (adminCaregiverViewDirty && appState) {
+        populateCaregiverView(appState);
+      }
       showOnlyView("viewCaregiver");
       switchCaregiverTab("form");
     }
 
     function populateAdminView(state) {
+      if (state && state.authState === "ACTIVE" && lineProfile.userId) {
+        saveCachedDashboardState(lineProfile.userId, state);
+      }
       const tokenBadge = document.getElementById("lineTokenStatusBadge");
       if (tokenBadge) {
         if (state.hasLineTokenConfigured) {
@@ -3131,10 +3257,8 @@
           tokenBadge.className = "text-[10px] font-semibold px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800";
         }
       }
-      renderAdminUsersList(state.users || []);
-      renderAdminAccessSection(state.patients || [], state.users || [], state.relativeAccess || []);
-      renderAdminPatientsList(state.patients || []);
-      renderAdminReportsSection(state.patients || [], state.reports || []);
+      adminTabDirty = { users: true, access: true, patients: true, reports: true };
+      renderAdminTabIfNeeded(currentAdminTab);
     }
 
     async function handleAdminSaveLineToken(event) {
@@ -3182,6 +3306,7 @@
         return 0;
       });
 
+      const frag = document.createDocumentFragment();
       sorted.forEach(function (u) {
         const statusBadge = u.status === "ACTIVE"
           ? "bg-emerald-100 text-emerald-800"
@@ -3291,8 +3416,10 @@
             💾 บันทึกสิทธิ์ผู้ใช้งาน
           </button>
         `;
-        container.appendChild(card);
+        card.classList.add("perf-card");
+        frag.appendChild(card);
       });
+      container.appendChild(frag);
     }
 
     /**
@@ -3430,12 +3557,13 @@
         return;
       }
 
+      const frag = document.createDocumentFragment();
       accessList.forEach(function (acc) {
         const pName = patMap[acc.patient_id] || acc.patient_id;
         const uName = usrMap[acc.line_user_id] || "ไม่ทราบชื่อ";
 
         const item = document.createElement("div");
-        item.className = "bg-white rounded-xl p-3.5 shadow-sm border border-slate-100 flex items-center justify-between text-xs";
+        item.className = "perf-card bg-white rounded-xl p-3.5 shadow-sm border border-slate-100 flex items-center justify-between text-xs";
         item.innerHTML = `
           <div class="space-y-0.5">
             <p class="font-semibold text-slate-800">🛏️ คนไข้: ${escapeHtml(pName)}</p>
@@ -3449,8 +3577,9 @@
             ลบสิทธิ์
           </button>
         `;
-        listEl.appendChild(item);
+        frag.appendChild(item);
       });
+      listEl.appendChild(frag);
     }
 
     function handleAdminRelativeSelectChange(el) {
@@ -3543,10 +3672,11 @@
         return;
       }
 
+      const frag = document.createDocumentFragment();
       patients.forEach(function (p) {
         const isAct = p.patient_status === "ACTIVE";
         const card = document.createElement("div");
-        card.className = "bg-white rounded-2xl p-3.5 shadow-sm border border-slate-100 flex items-center justify-between text-xs";
+        card.className = "perf-card bg-white rounded-2xl p-3.5 shadow-sm border border-slate-100 flex items-center justify-between text-xs";
         card.innerHTML = `
           <div class="space-y-0.5">
             <div class="flex items-center space-x-2">
@@ -3564,8 +3694,9 @@
             แก้ไข
           </button>
         `;
-        container.appendChild(card);
+        frag.appendChild(card);
       });
+      container.appendChild(frag);
     }
 
     function editPatientInForm(p) {
@@ -4044,11 +4175,25 @@
      * 8. ฟังก์ชันวาด Timeline Cards ของรายงานอาการ (ใช้ร่วมกันทุกบทบาท)
      * ========================================================================
      */
-    function renderTimelineCards(reports, containerId) {
-      const container = document.getElementById(containerId);
-      container.innerHTML = "";
+    const TIMELINE_PAGE_SIZE = 20;
+    window.__timelinePagination = window.__timelinePagination || {};
 
-      if (!reports || reports.length === 0) {
+    function renderTimelineCards(reports, containerId, appendMode) {
+      const container = document.getElementById(containerId);
+      if (!container) return;
+
+      if (!appendMode) {
+        container.innerHTML = "";
+        window.__timelinePagination[containerId] = {
+          allReports: reports || [],
+          renderedCount: 0
+        };
+      }
+
+      const pagState = window.__timelinePagination[containerId] || { allReports: reports || [], renderedCount: 0 };
+      const allReports = pagState.allReports;
+
+      if (!allReports || allReports.length === 0) {
         let emptyMessage = "ยังไม่มีการบันทึกรายงานอาการประจำวัน";
         let emptySubtext = "";
         let buttonText = "ย้อนกลับ";
@@ -4083,7 +4228,16 @@
         return;
       }
 
-      reports.forEach(function (r) {
+      // ลบปุ่ม "แสดงเพิ่มเติม" เดิมก่อน (ถ้ามี)
+      const oldLoadMoreBtn = document.getElementById("loadMoreBtn_" + containerId);
+      if (oldLoadMoreBtn) oldLoadMoreBtn.remove();
+
+      const startIdx = pagState.renderedCount;
+      const endIdx = Math.min(startIdx + TIMELINE_PAGE_SIZE, allReports.length);
+      const batch = allReports.slice(startIdx, endIdx);
+      const frag = document.createDocumentFragment();
+
+      batch.forEach(function (r) {
         const level = r.triage_level || "ปกติ";
         let badgeStyle = "bg-emerald-50 text-emerald-700 border-emerald-200";
         let badgeIcon = "🟢";
@@ -4217,7 +4371,7 @@
                 class="block w-full text-left group relative rounded-xl overflow-hidden border border-slate-200 focus:outline-none transition hover:border-emerald-400 hover:shadow-md cursor-pointer"
                 title="คลิกเพื่อดูรูปภาพขนาดใหญ่"
               >
-                <img src="${escapeHtml(photoList[0])}" alt="Symptom Photo 1" class="w-full max-h-60 object-cover rounded-xl transition duration-200 group-hover:scale-[1.01]" />
+                <img src="${escapeHtml(photoList[0])}" loading="lazy" decoding="async" alt="Symptom Photo 1" class="w-full max-h-60 object-cover rounded-xl transition duration-200 group-hover:scale-[1.01]" />
                 <span class="absolute bottom-2 right-2 bg-slate-900/80 backdrop-blur-sm text-white text-[11px] px-2.5 py-1 rounded-lg font-medium shadow flex items-center space-x-1.5 pointer-events-none">
                   <span>🔍</span>
                   <span>แตะดูรูปขยาย</span>
@@ -4235,7 +4389,7 @@
                 class="block relative rounded-xl overflow-hidden border border-slate-200 aspect-square bg-slate-100 group focus:outline-none transition hover:border-emerald-400 hover:shadow-md cursor-pointer"
                 title="คลิกเพื่อดูภาพที่ ${idx + 1}"
               >
-                <img src="${escapeHtml(url)}" alt="Symptom Photo ${idx + 1}" class="w-full h-full object-cover transition duration-200 group-hover:scale-105" />
+                <img src="${escapeHtml(url)}" loading="lazy" decoding="async" alt="Symptom Photo ${idx + 1}" class="w-full h-full object-cover transition duration-200 group-hover:scale-105" />
                 <span class="absolute bottom-1 right-1 bg-slate-900/75 backdrop-blur-sm text-white text-[10px] px-1.5 py-0.5 rounded-md font-medium pointer-events-none">ภาพที่ ${idx + 1}</span>
                 <span class="absolute top-1 left-1 bg-emerald-600/90 text-white text-[10px] w-5 h-5 rounded-full flex items-center justify-center opacity-90 shadow pointer-events-none">🔍</span>
               </button>
@@ -4281,7 +4435,7 @@
           : "";
 
         const card = document.createElement("article");
-        card.className = "bg-white rounded-2xl p-4 shadow-sm border border-slate-100 space-y-3";
+        card.className = "perf-card bg-white rounded-2xl p-4 shadow-sm border border-slate-100 space-y-3";
         card.innerHTML = `
           <div class="flex items-start justify-between gap-2">
             <div>
@@ -4318,8 +4472,34 @@
             </div>
           </div>
         `;
-        container.appendChild(card);
+        frag.appendChild(card);
       });
+
+      pagState.renderedCount = endIdx;
+      const remaining = allReports.length - endIdx;
+      if (remaining > 0) {
+        const moreWrap = document.createElement("div");
+        moreWrap.id = "loadMoreBtn_" + containerId;
+        moreWrap.className = "pt-1 text-center";
+        moreWrap.innerHTML = `
+          <button
+            type="button"
+            onclick="loadMoreTimelineCards('${escapeHtml(containerId)}')"
+            class="w-full py-2.5 px-4 rounded-xl bg-white hover:bg-emerald-50 text-emerald-700 font-semibold text-xs border border-emerald-200 shadow-sm transition"
+          >
+            📄 แสดงรายงานเพิ่มเติม (เหลืออีก ${remaining} รายการ)
+          </button>
+        `;
+        frag.appendChild(moreWrap);
+      }
+
+      container.appendChild(frag);
+    }
+
+    function loadMoreTimelineCards(containerId) {
+      const pagState = window.__timelinePagination && window.__timelinePagination[containerId];
+      if (!pagState) return;
+      renderTimelineCards(pagState.allReports, containerId, true);
     }
 
     /**
