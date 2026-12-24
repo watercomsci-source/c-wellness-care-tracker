@@ -4894,6 +4894,11 @@
       }
     }
 
+    function formatShiftDays(totalShifts) {
+      const days = (Number(totalShifts) || 0) / 2;
+      return Number.isInteger(days) ? String(days) : days.toFixed(1);
+    }
+
     function renderCaregiverMyShiftsSummary() {
       const listEl = document.getElementById("cgMyShiftsList");
       const statsEl = document.getElementById("cgMyShiftStatsText");
@@ -4918,9 +4923,7 @@
         return a.shift_type === "DAY" ? -1 : 1;
       });
 
-      const uniqueDaySet = {};
-      myBookings.forEach(function (b) { uniqueDaySet[b.shift_date] = true; });
-      const totalDays = Object.keys(uniqueDaySet).length;
+      const totalDays = formatShiftDays(myBookings.length);
       statsEl.textContent = `รวมทั้งหมด ${myBookings.length} เวร (${totalDays} วัน)`;
 
       listEl.innerHTML = "";
@@ -5396,7 +5399,7 @@
       let grandDay = 0, grandNight = 0, grandShifts = 0;
       const totalsHtml = staffList.map(function (st) {
         const totalShifts = st.dayCount + st.nightCount;
-        const totalDays = Object.keys(st.daysSet).length;
+        const totalDays = formatShiftDays(totalShifts);
         grandDay += st.dayCount;
         grandNight += st.nightCount;
         grandShifts += totalShifts;
@@ -5415,7 +5418,7 @@
           <td class="px-2 py-2 text-center">${grandDay}</td>
           <td class="px-2 py-2 text-center">${grandNight}</td>
           <td class="px-2 py-2 text-center">${grandShifts} เวร</td>
-          <td class="px-2 py-2 text-center">-</td>
+          <td class="px-2 py-2 text-center">${formatShiftDays(grandShifts)} วัน</td>
         </tr>
       `;
       totalsBody.innerHTML = totalsHtml;
@@ -5471,7 +5474,7 @@
       const staffRowsHtml = summary.staffList.length > 0
         ? summary.staffList.map(function (st, idx) {
             const totalShifts = st.dayCount + st.nightCount;
-            const totalDays = Object.keys(st.daysSet).length;
+            const totalDays = formatShiftDays(totalShifts);
             grandDay += st.dayCount;
             grandNight += st.nightCount;
             grandShifts += totalShifts;
@@ -5491,10 +5494,10 @@
               <td style="padding:7px 8px; border:1px solid #6ee7b7; text-align:center;">${grandDay}</td>
               <td style="padding:7px 8px; border:1px solid #6ee7b7; text-align:center;">${grandNight}</td>
               <td style="padding:7px 8px; border:1px solid #6ee7b7; text-align:center;">${grandShifts} เวร</td>
-              <td style="padding:7px 8px; border:1px solid #6ee7b7; text-align:center;">-</td>
+              <td style="padding:7px 8px; border:1px solid #6ee7b7; text-align:center;">${formatShiftDays(grandShifts)} วัน</td>
             </tr>
           `
-        : `<tr><td colspan="6" style="padding:10px; border:1px solid #a7f3d0; text-align:center; color:#64748b;">ยังไม่มีข้อมูลการจองเวรในช่วงเวลานี้</td></tr>`;
+        : `<tr><td colspan="6" style="padding:10px; border:1px solid #a7f3d0; text-align:center; color:#64748b;">ยังไม่มีข้อมูลการจอง CF เวรในช่วงเวลานี้</td></tr>`;
 
       const innerBodyHtml = `
         <div style="font-family:'Prompt', 'Sarabun', sans-serif; color:#0f172a; max-width:760px; margin:0 auto;">
