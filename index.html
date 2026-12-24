@@ -531,7 +531,7 @@
           onclick="switchCaregiverTab('shifts')"
           class="py-2 text-xs font-semibold rounded-lg text-slate-600 hover:text-slate-800 transition"
         >
-          📅 จองเวร
+          📅 จอง CF เวร
         </button>
         <button
           type="button"
@@ -977,13 +977,13 @@
         <div id="cgHistoryTimeline" class="space-y-3"></div>
       </div>
 
-      <!-- แท็บย่อย 3.3: ระบบจองเวรสำหรับพนักงาน (CAREGIVER SHIFT BOOKING) -->
+      <!-- แท็บย่อย 3.3: ระบบจอง CF เวรสำหรับพนักงาน (CAREGIVER SHIFT BOOKING) -->
       <div id="cgSectionShifts" class="hidden space-y-4">
         <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-100 space-y-3">
           <div class="flex items-center justify-between">
             <div>
-              <h2 class="text-sm font-semibold text-slate-800">📅 จองเวรเฝ้าไข้</h2>
-              <p class="text-[11px] text-slate-400">เลือกคนไข้และกดวันที่ว่างสีเขียวในปฏิทินเพื่อจองเวร</p>
+              <h2 class="text-sm font-semibold text-slate-800">📅 จอง CF เวรเฝ้าไข้</h2>
+              <p class="text-[11px] text-slate-400">เลือกคนไข้และกดวันที่ว่างสีเขียวในปฏิทินเพื่อจอง CF เวร</p>
             </div>
             <button type="button" onclick="refreshUserContext()" class="text-xs px-2.5 py-1.5 rounded-xl bg-emerald-50 text-emerald-700 font-medium">
               🔄 รีเฟรช
@@ -992,7 +992,7 @@
 
           <!-- เลือกรายชื่อคนไข้ -->
           <div>
-            <label class="block text-xs font-medium text-slate-700 mb-1">เลือกคนไข้ที่ต้องการจองเวร</label>
+            <label class="block text-xs font-medium text-slate-700 mb-1">เลือกคนไข้ที่ต้องการจอง CF เวร</label>
             <select
               id="cgShiftPatientSelect"
               onchange="handleCaregiverShiftPatientChange()"
@@ -1008,7 +1008,7 @@
           <!-- คำเตือนล็อกการจอง -->
           <div class="bg-amber-50 border border-amber-200/80 rounded-xl px-3 py-2 text-[11px] text-amber-800 flex items-start space-x-1.5">
             <span>🔒</span>
-            <span>เมื่อกดจองเวรแล้ว <b>ไม่สามารถยกเลิกหรือแก้ไขเองได้</b> หากต้องการเปลี่ยนแปลงกรุณาแจ้งแอดมิน</span>
+            <span>เมื่อกดจอง CF เวรแล้ว <b>ไม่สามารถยกเลิกหรือแก้ไขเองได้</b> หากต้องการเปลี่ยนแปลงกรุณาแจ้งแอดมิน</span>
           </div>
 
           <!-- ตัวเลือกเดือนปฏิทิน -->
@@ -1144,7 +1144,7 @@
           📊 รายงาน
         </button>
         <button type="button" id="admTabShifts" onclick="switchAdminTab('shifts')" class="py-2 rounded-lg text-slate-600 transition">
-          📅 จองเวร
+          📅 จอง CF เวร
         </button>
       </div>
 
@@ -1375,13 +1375,13 @@
         <div id="adminReportsTimeline" class="space-y-3"></div>
       </div>
 
-      <!-- แท็บ Admin 5: ตั้งค่าเปิดจองเวร / ปฏิทินแก้ไขเวร / ตารางสรุปเวรและยอดพนักงาน -->
+      <!-- แท็บ Admin 5: ตั้งค่าเปิดจอง CF เวร / ปฏิทินแก้ไขเวร / ตารางสรุปเวรและยอดพนักงาน -->
       <div id="admSectionShifts" class="hidden space-y-4">
-        <!-- 5.1 ตั้งค่าการเปิดจองเวรรายคนไข้ -->
+        <!-- 5.1 ตั้งค่าการเปิดจอง CF เวรรายคนไข้ -->
         <form onsubmit="handleAdminSaveShiftConfig(event)" class="bg-white rounded-2xl p-4 shadow-sm border border-slate-100 space-y-3">
           <div class="flex items-center justify-between">
             <div>
-              <h2 class="text-sm font-semibold text-slate-800">⚙️ ตั้งค่าเปิดจองเวรพนักงาน</h2>
+              <h2 class="text-sm font-semibold text-slate-800">⚙️ ตั้งค่าเปิดจอง CF เวรพนักงาน</h2>
               <p class="text-[11px] text-slate-400">กำหนดช่วงวันที่และรูปแบบการจอง (ทั้งวัน / แยกเวร) รายคนไข้</p>
             </div>
             <button type="button" onclick="refreshUserContext()" class="text-xs px-2.5 py-1.5 rounded-xl bg-emerald-50 text-emerald-700 font-medium">
@@ -1432,7 +1432,7 @@
           </div>
 
           <div>
-            <label class="block text-xs font-medium text-slate-700 mb-1">รูปแบบการกดจองเวรของพนักงาน</label>
+            <label class="block text-xs font-medium text-slate-700 mb-1">รูปแบบการกดจอง CF เวรของพนักงาน</label>
             <select id="admShiftCfgMode" class="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs">
               <option value="SPLIT">แบบแยกเวร (เลือก Day หรือ Night ก็ได้)</option>
               <option value="FULL_DAY_ONLY">แบบทั้งวันเท่านั้น (Day และ Night พร้อมกัน)</option>
@@ -1440,7 +1440,7 @@
           </div>
 
           <button type="submit" class="w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-xs shadow-sm transition">
-            💾 บันทึกตั้งค่าการเปิดจองเวร
+            💾 บันทึกตั้งค่าการเปิดจอง CF เวร
           </button>
 
           <!-- รายการตั้งค่าที่บันทึกไว้แล้ว -->
@@ -1613,7 +1613,7 @@
   </div>
 
   <!-- ===================================================================== -->
-  <!-- Popup Modal: ยืนยันการจองเวร (สำหรับพนักงาน)                            -->
+  <!-- Popup Modal: ยืนยันการจอง CF เวร (สำหรับพนักงาน)                            -->
   <!-- ===================================================================== -->
   <div
     id="cgShiftConfirmModal"
@@ -1622,26 +1622,26 @@
   >
     <div class="bg-white rounded-3xl max-w-sm w-full p-5 shadow-2xl border border-slate-100 space-y-4">
       <div class="flex items-center justify-between border-b border-slate-100 pb-2.5">
-        <h3 class="text-sm font-bold text-slate-800">📅 ยืนยันการจองเวร</h3>
+        <h3 class="text-sm font-bold text-slate-800">📅 ยืนยันการจอง CF เวร</h3>
         <button type="button" onclick="closeCgShiftConfirmModal()" class="text-slate-400 hover:text-slate-600 text-sm font-bold px-2">✕</button>
       </div>
       <div id="cgShiftConfirmDetails" class="space-y-2 text-xs text-slate-700"></div>
       <div class="bg-rose-50 border border-rose-200 rounded-xl p-2.5 text-[11px] text-rose-700 leading-relaxed">
-        🔒 <b>หมายเหตุ:</b> เมื่อกดยืนยันจองเวรแล้วจะไม่สามารถยกเลิกหรือเปลี่ยนแปลงเองได้ หากจำเป็นต้องแก้ไขกรุณาแจ้งแอดมิน
+        🔒 <b>หมายเหตุ:</b> เมื่อกดยืนยันจอง CF เวรแล้วจะไม่สามารถยกเลิกหรือเปลี่ยนแปลงเองได้ หากจำเป็นต้องแก้ไขกรุณาแจ้งแอดมิน
       </div>
       <div class="grid grid-cols-2 gap-2">
         <button type="button" onclick="closeCgShiftConfirmModal()" class="py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-xs transition">
           ยกเลิก
         </button>
         <button type="button" onclick="confirmCaregiverShiftBooking()" class="py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-xs shadow-sm transition">
-          ✅ ยืนยันจองเวร
+          ✅ ยืนยันจอง CF เวร
         </button>
       </div>
     </div>
   </div>
 
   <!-- ===================================================================== -->
-  <!-- Popup Modal: แก้ไข / มอบหมาย / ยกเลิกการจองเวร (สำหรับ Admin)          -->
+  <!-- Popup Modal: แก้ไข / มอบหมาย / ยกเลิกการจอง CF เวร (สำหรับ Admin)          -->
   <!-- ===================================================================== -->
   <div
     id="admShiftEditModal"
@@ -4525,7 +4525,7 @@
 
     /**
      * ========================================================================
-     * 7.8 ระบบจองเวรพนักงาน & จัดการตารางเวรสำหรับ Admin
+     * 7.8 ระบบจอง CF เวรพนักงาน & จัดการตารางเวรสำหรับ Admin
      * ========================================================================
      */
     const THAI_MONTH_NAMES = [
@@ -4626,7 +4626,7 @@
         const isOpen = cfg && String(cfg.is_open || "").toUpperCase() === "OPEN";
         const opt = document.createElement("option");
         opt.value = p.patient_id;
-        opt.textContent = p.full_name + (isOpen ? " (เปิดจองเวร)" : "");
+        opt.textContent = p.full_name + (isOpen ? " (เปิดจอง CF เวร)" : "");
         frag.appendChild(opt);
       });
       sel.appendChild(frag);
@@ -4693,12 +4693,12 @@
       if (isOpen) {
         banner.className = "rounded-xl p-3 text-xs border bg-emerald-50 border-emerald-200 text-emerald-900 space-y-0.5";
         banner.innerHTML = `
-          <p class="font-bold">🟢 เปิดให้จองเวร: ${escapeHtml(formatYmdToThaiShort(cfg.start_date))} ถึง ${escapeHtml(formatYmdToThaiShort(cfg.end_date))}</p>
+          <p class="font-bold">🟢 เปิดให้จอง CF เวร: ${escapeHtml(formatYmdToThaiShort(cfg.start_date))} ถึง ${escapeHtml(formatYmdToThaiShort(cfg.end_date))}</p>
           <p class="text-[11px] text-emerald-800">เงื่อนไข: <b>${escapeHtml(modeText)}</b></p>
         `;
       } else {
         banner.className = "rounded-xl p-3 text-xs border bg-rose-50 border-rose-200 text-rose-700 space-y-0.5";
-        banner.innerHTML = `<p class="font-semibold">🔴 คนไข้รายนี้ยังไม่ได้เปิดให้จองเวรในขณะนี้ (กรุณาติดต่อแอดมิน)</p>`;
+        banner.innerHTML = `<p class="font-semibold">🔴 คนไข้รายนี้ยังไม่ได้เปิดให้จอง CF เวรในขณะนี้ (กรุณาติดต่อแอดมิน)</p>`;
       }
 
       renderSplitCalendarGrid(grid, patId, st.year, st.month, "caregiver", cfg);
@@ -4794,7 +4794,7 @@
 
     function handleCaregiverClickShiftSlot(patientId, dateStr, clickedSlot, inOpenRange, isFullDayOnly, dayBk, nightBk) {
       if (!inOpenRange) {
-        showGlobalAlert("วันที่เลือกอยู่นอกช่วงเวลาที่แอดมินเปิดให้จองเวร", "error");
+        showGlobalAlert("วันที่เลือกอยู่นอกช่วงเวลาที่แอดมินเปิดให้จอง CF เวร", "error");
         return;
       }
 
@@ -4855,13 +4855,13 @@
       }, pendingCaregiverShiftBooking);
 
       closeCgShiftConfirmModal();
-      showSavingModal("save", "กรุณารอสักครู่ ระบบกำลังบันทึกการจองเวรของคุณ...");
+      showSavingModal("save", "กรุณารอสักครู่ ระบบกำลังบันทึกการจอง CF เวรของคุณ...");
 
       try {
         const res = await postToGas(payload);
         if (res.status === "success") {
           showGlobalAlert("✅ " + res.message, "success");
-          showSaveSuccessModal("จองเวรเรียบร้อย", res.message);
+          showSaveSuccessModal("จอง CF เวรเรียบร้อย", res.message);
           appState = res.data;
           if (appState && appState.authState === "ACTIVE") {
             saveCachedDashboardState(lineProfile.userId, appState);
@@ -4872,10 +4872,10 @@
             populateAdminView(appState);
           }
         } else {
-          showGlobalAlert(res.message || "ไม่สามารถจองเวรได้", "error");
+          showGlobalAlert(res.message || "ไม่สามารถจอง CF เวรได้", "error");
         }
       } catch (err) {
-        showGlobalAlert("เกิดข้อผิดพลาดในการจองเวร: " + err.message, "error");
+        showGlobalAlert("เกิดข้อผิดพลาดในการจอง CF เวร: " + err.message, "error");
       } finally {
         closeSavingModal();
       }
@@ -4912,7 +4912,7 @@
 
       listEl.innerHTML = "";
       if (myBookings.length === 0) {
-        listEl.innerHTML = '<div class="text-center py-4 text-xs text-slate-400 bg-slate-50 rounded-xl border border-slate-100">ยังไม่มีรายการจองเวรของคุณในช่วงเวลานี้</div>';
+        listEl.innerHTML = '<div class="text-center py-4 text-xs text-slate-400 bg-slate-50 rounded-xl border border-slate-100">ยังไม่มีรายการจอง CF เวรของคุณในช่วงเวลานี้</div>';
         return;
       }
 
@@ -5050,7 +5050,7 @@
       container.innerHTML = "";
 
       if (configs.length === 0) {
-        container.innerHTML = '<p class="text-[11px] text-slate-400 text-center py-2">ยังไม่มีการตั้งค่าเปิดจองเวร</p>';
+        container.innerHTML = '<p class="text-[11px] text-slate-400 text-center py-2">ยังไม่มีการตั้งค่าเปิดจอง CF เวร</p>';
         return;
       }
 
@@ -5091,7 +5091,7 @@
         return;
       }
 
-      showSavingModal("save", "กรุณารอสักครู่ ระบบกำลังบันทึกการตั้งค่าเปิดจองเวร...");
+      showSavingModal("save", "กรุณารอสักครู่ ระบบกำลังบันทึกการตั้งค่าเปิดจอง CF เวร...");
       try {
         const res = await postToGas({
           action: "adminSaveShiftConfig",
@@ -5363,7 +5363,7 @@
         .sort(function (a, b) { return (b.dayCount + b.nightCount) - (a.dayCount + a.nightCount); });
 
       if (staffList.length === 0) {
-        totalsBody.innerHTML = '<tr><td colspan="5" class="text-center py-4 text-slate-400">ยังไม่มีพนักงานจองเวรในช่วงเวลานี้</td></tr>';
+        totalsBody.innerHTML = '<tr><td colspan="5" class="text-center py-4 text-slate-400">ยังไม่มีพนักงานจอง CF เวรในช่วงเวลานี้</td></tr>';
         return;
       }
 
