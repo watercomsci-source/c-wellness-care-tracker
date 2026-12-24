@@ -516,14 +516,22 @@
     <!-- =================================================================== -->
     <section id="viewCaregiver" class="hidden space-y-4">
       <!-- ปุ่มสลับหน้าย่อยของ Caregiver -->
-      <div class="grid grid-cols-2 bg-slate-200/80 p-1 rounded-xl">
+      <div class="grid grid-cols-3 gap-1 bg-slate-200/80 p-1 rounded-xl">
         <button
           type="button"
           id="cgTabBtnForm"
           onclick="switchCaregiverTab('form')"
           class="py-2 text-xs font-semibold rounded-lg bg-white text-emerald-700 shadow-sm transition"
         >
-          📝 บันทึกอาการคนไข้
+          📝 บันทึกอาการ
+        </button>
+        <button
+          type="button"
+          id="cgTabBtnShifts"
+          onclick="switchCaregiverTab('shifts')"
+          class="py-2 text-xs font-semibold rounded-lg text-slate-600 hover:text-slate-800 transition"
+        >
+          📅 จองเวร
         </button>
         <button
           type="button"
@@ -531,7 +539,7 @@
           onclick="switchCaregiverTab('history')"
           class="py-2 text-xs font-semibold rounded-lg text-slate-600 hover:text-slate-800 transition"
         >
-          🕒 ประวัติรายงานย้อนหลัง
+          🕒 ประวัติรายงาน
         </button>
       </div>
 
@@ -968,6 +976,80 @@
         </div>
         <div id="cgHistoryTimeline" class="space-y-3"></div>
       </div>
+
+      <!-- แท็บย่อย 3.3: ระบบจองเวรด้วยตนเองสำหรับพนักงาน (CAREGIVER SHIFT BOOKING) -->
+      <div id="cgSectionShifts" class="hidden space-y-4">
+        <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-100 space-y-3">
+          <div class="flex items-center justify-between">
+            <div>
+              <h2 class="text-sm font-semibold text-slate-800">📅 จองเวรเฝ้าไข้ด้วยตนเอง</h2>
+              <p class="text-[11px] text-slate-400">เลือกคนไข้และกดวันที่ว่างสีเขียวในปฏิทินเพื่อจองเวร</p>
+            </div>
+            <button type="button" onclick="refreshUserContext()" class="text-xs px-2.5 py-1.5 rounded-xl bg-emerald-50 text-emerald-700 font-medium">
+              🔄 รีเฟรช
+            </button>
+          </div>
+
+          <!-- เลือกรายชื่อคนไข้ -->
+          <div>
+            <label class="block text-xs font-medium text-slate-700 mb-1">เลือกคนไข้ที่ต้องการจองเวร</label>
+            <select
+              id="cgShiftPatientSelect"
+              onchange="handleCaregiverShiftPatientChange()"
+              class="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-medium"
+            >
+              <option value="">-- เลือกรายชื่อคนไข้ --</option>
+            </select>
+          </div>
+
+          <!-- ข้อมูลช่วงเปิดจองและเงื่อนไข -->
+          <div id="cgShiftConfigBanner" class="hidden rounded-xl p-3 text-xs border space-y-1"></div>
+
+          <!-- คำเตือนล็อกการจอง -->
+          <div class="bg-amber-50 border border-amber-200/80 rounded-xl px-3 py-2 text-[11px] text-amber-800 flex items-start space-x-1.5">
+            <span>🔒</span>
+            <span>เมื่อกดจองเวรแล้ว <b>ไม่สามารถยกเลิกหรือแก้ไขเองได้</b> หากต้องการเปลี่ยนแปลงกรุณาแจ้งแอดมิน</span>
+          </div>
+
+          <!-- ตัวเลือกเดือนปฏิทิน -->
+          <div class="flex items-center justify-between bg-slate-50 rounded-xl px-3 py-2 border border-slate-200">
+            <button type="button" onclick="changeShiftCalendarMonth('caregiver', -1)" class="px-2.5 py-1 rounded-lg bg-white border border-slate-200 text-xs font-bold text-slate-700 hover:bg-slate-100">◀</button>
+            <span id="cgShiftMonthLabel" class="text-xs font-bold text-slate-800">-</span>
+            <button type="button" onclick="changeShiftCalendarMonth('caregiver', 1)" class="px-2.5 py-1 rounded-lg bg-white border border-slate-200 text-xs font-bold text-slate-700 hover:bg-slate-100">▶</button>
+          </div>
+
+          <!-- คำอธิบายสีและช่องแบ่ง Day / Night -->
+          <div class="flex flex-wrap items-center justify-between gap-2 text-[10px] text-slate-600 px-1">
+            <div class="flex items-center gap-2.5">
+              <span class="inline-flex items-center gap-1"><span class="w-3 h-3 rounded bg-emerald-500 inline-block"></span> ว่าง (จองได้)</span>
+              <span class="inline-flex items-center gap-1"><span class="w-3 h-3 rounded bg-rose-500 inline-block"></span> จองแล้ว</span>
+              <span class="inline-flex items-center gap-1"><span class="w-3 h-3 rounded bg-slate-200 inline-block"></span> ปิดจอง</span>
+            </div>
+            <span class="font-semibold text-slate-500">ครึ่งบน = Day | ครึ่งล่าง = Night</span>
+          </div>
+
+          <!-- ปฏิทินรายเดือนแบบแบ่งครึ่ง บน Day / ล่าง Night -->
+          <div class="grid grid-cols-7 gap-1 text-center text-[10px] font-bold text-slate-500 pb-0.5">
+            <div class="text-rose-500">อา</div><div>จ</div><div>อ</div><div>พ</div><div>พฤ</div><div>ศ</div><div class="text-sky-600">ส</div>
+          </div>
+          <div id="cgShiftCalendarGrid" class="grid grid-cols-7 gap-1"></div>
+        </div>
+
+        <!-- สรุปเวรที่ตนเองจองไว้ -->
+        <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-100 space-y-3">
+          <div class="flex items-center justify-between">
+            <div>
+              <h3 class="text-sm font-semibold text-slate-800">📋 สรุปเวรที่คุณจองไว้</h3>
+              <p id="cgMyShiftStatsText" class="text-[11px] text-emerald-700 font-medium">รวม 0 เวร (0 วัน)</p>
+            </div>
+            <select id="cgMyShiftFilterScope" onchange="renderCaregiverMyShiftsSummary()" class="rounded-lg border border-slate-200 bg-slate-50 px-2 py-1 text-[11px]">
+              <option value="MONTH">เฉพาะเดือนที่ดู</option>
+              <option value="ALL">ทั้งหมด</option>
+            </select>
+          </div>
+          <div id="cgMyShiftsList" class="space-y-2"></div>
+        </div>
+      </div>
     </section>
 
     <!-- =================================================================== -->
@@ -1047,8 +1129,8 @@
     <!-- STATE 5: หน้าผู้ดูแลระบบ (ADMIN VIEW - จัดการครบวงจร 100%)           -->
     <!-- =================================================================== -->
     <section id="viewAdmin" class="hidden space-y-4">
-      <!-- เมนูย่อยสำหรับ Admin 4 แท็บ -->
-      <div class="grid grid-cols-4 gap-1 bg-slate-200/90 p-1 rounded-xl text-[11px] font-semibold">
+      <!-- เมนูย่อยสำหรับ Admin 5 แท็บ -->
+      <div class="grid grid-cols-5 gap-1 bg-slate-200/90 p-1 rounded-xl text-[10px] font-semibold">
         <button type="button" id="admTabUsers" onclick="switchAdminTab('users')" class="py-2 rounded-lg bg-white text-emerald-700 shadow-sm transition">
           👥 ผู้ใช้
         </button>
@@ -1060,6 +1142,9 @@
         </button>
         <button type="button" id="admTabReports" onclick="switchAdminTab('reports')" class="py-2 rounded-lg text-slate-600 transition">
           📊 รายงาน
+        </button>
+        <button type="button" id="admTabShifts" onclick="switchAdminTab('shifts')" class="py-2 rounded-lg text-slate-600 transition">
+          📅 จองเวร
         </button>
       </div>
 
@@ -1289,6 +1374,183 @@
 
         <div id="adminReportsTimeline" class="space-y-3"></div>
       </div>
+
+      <!-- แท็บ Admin 5: ตั้งค่าเปิดจองเวร / ปฏิทินแก้ไขเวร / ตารางสรุปเวรและยอดพนักงาน -->
+      <div id="admSectionShifts" class="hidden space-y-4">
+        <!-- 5.1 ตั้งค่าการเปิดจองเวรรายคนไข้ -->
+        <form onsubmit="handleAdminSaveShiftConfig(event)" class="bg-white rounded-2xl p-4 shadow-sm border border-slate-100 space-y-3">
+          <div class="flex items-center justify-between">
+            <div>
+              <h2 class="text-sm font-semibold text-slate-800">⚙️ ตั้งค่าเปิดจองเวรพนักงาน</h2>
+              <p class="text-[11px] text-slate-400">กำหนดช่วงวันที่และรูปแบบการจอง (ทั้งวัน / แยกเวร) รายคนไข้</p>
+            </div>
+            <button type="button" onclick="refreshUserContext()" class="text-xs px-2.5 py-1.5 rounded-xl bg-emerald-50 text-emerald-700 font-medium">
+              🔄 รีเฟรช
+            </button>
+          </div>
+
+          <div>
+            <label class="block text-xs font-medium text-slate-700 mb-1">เลือกคนไข้ <span class="text-rose-500">*</span></label>
+            <select id="admShiftCfgPatient" onchange="loadExistingShiftConfigToForm(this.value)" required class="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs">
+              <option value="" disabled selected>-- เลือกคนไข้ --</option>
+            </select>
+          </div>
+
+          <div class="grid grid-cols-2 gap-2">
+            <div>
+              <label class="block text-xs font-medium text-slate-700 mb-1">ช่วงเวลาที่เปิดจอง</label>
+              <select id="admShiftCfgPeriodType" onchange="toggleAdminShiftPeriodInputs()" class="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs">
+                <option value="FULL_MONTH">ทั้งเดือน</option>
+                <option value="RANGE">กำหนดวันที่เอง</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs font-medium text-slate-700 mb-1">สถานะการเปิดจอง</label>
+              <select id="admShiftCfgOpen" class="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs">
+                <option value="OPEN">🟢 เปิดให้จอง</option>
+                <option value="CLOSED">🔴 ปิดการจอง</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- เลือกทั้งเดือน -->
+          <div id="admShiftCfgMonthWrap">
+            <label class="block text-xs font-medium text-slate-700 mb-1">เลือกเดือนที่เปิดจอง</label>
+            <input type="month" id="admShiftCfgMonth" onchange="syncMonthToShiftDates()" class="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs" />
+          </div>
+
+          <!-- กำหนดช่วงวันที่ -->
+          <div id="admShiftCfgRangeWrap" class="hidden grid grid-cols-2 gap-2">
+            <div>
+              <label class="block text-xs font-medium text-slate-700 mb-1">ตั้งแต่วันที่</label>
+              <input type="date" id="admShiftCfgStartDate" class="w-full rounded-xl border border-slate-200 bg-slate-50 px-2.5 py-2 text-xs" />
+            </div>
+            <div>
+              <label class="block text-xs font-medium text-slate-700 mb-1">ถึงวันที่</label>
+              <input type="date" id="admShiftCfgEndDate" class="w-full rounded-xl border border-slate-200 bg-slate-50 px-2.5 py-2 text-xs" />
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-xs font-medium text-slate-700 mb-1">รูปแบบการกดจองเวรของพนักงาน</label>
+            <select id="admShiftCfgMode" class="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs">
+              <option value="SPLIT">แบบแยกเวร (เลือก Day หรือ Night ก็ได้)</option>
+              <option value="FULL_DAY_ONLY">แบบทั้งวันเท่านั้น (Day และ Night พร้อมกัน)</option>
+            </select>
+          </div>
+
+          <button type="submit" class="w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-xs shadow-sm transition">
+            💾 บันทึกตั้งค่าการเปิดจองเวร
+          </button>
+
+          <!-- รายการตั้งค่าที่บันทึกไว้แล้ว -->
+          <div id="admShiftConfigList" class="space-y-1.5 pt-2 border-t border-slate-100"></div>
+        </form>
+
+        <!-- 5.2 ปฏิทินจัดการและแก้ไขการจองทั้งหมด (คลิกที่ช่อง Day/Night เพื่อแก้ไขได้ทันที) -->
+        <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-100 space-y-3">
+          <div>
+            <h2 class="text-sm font-semibold text-slate-800">🗓️ ปฏิทินจัดการและแก้ไขเวร (Admin)</h2>
+            <p class="text-[11px] text-slate-400">คลิกที่ช่อง Day (บน) หรือ Night (ล่าง) ของวันใดก็ได้เพื่อมอบหมาย/เปลี่ยนคน/ยกเลิกเวร</p>
+          </div>
+
+          <div>
+            <label class="block text-xs font-medium text-slate-700 mb-1">เลือกคนไข้ที่ต้องการดู/แก้ไขปฏิทิน</label>
+            <select id="admShiftCalPatient" onchange="handleAdminShiftCalPatientChange()" class="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-medium">
+              <option value="">-- เลือกรายชื่อคนไข้ --</option>
+            </select>
+          </div>
+
+          <div class="flex items-center justify-between bg-slate-50 rounded-xl px-3 py-2 border border-slate-200">
+            <button type="button" onclick="changeShiftCalendarMonth('admin', -1)" class="px-2.5 py-1 rounded-lg bg-white border border-slate-200 text-xs font-bold text-slate-700 hover:bg-slate-100">◀</button>
+            <span id="admShiftMonthLabel" class="text-xs font-bold text-slate-800">-</span>
+            <button type="button" onclick="changeShiftCalendarMonth('admin', 1)" class="px-2.5 py-1 rounded-lg bg-white border border-slate-200 text-xs font-bold text-slate-700 hover:bg-slate-100">▶</button>
+          </div>
+
+          <div class="flex flex-wrap items-center justify-between gap-2 text-[10px] text-slate-600 px-1">
+            <div class="flex items-center gap-2.5">
+              <span class="inline-flex items-center gap-1"><span class="w-3 h-3 rounded bg-emerald-500 inline-block"></span> ว่าง</span>
+              <span class="inline-flex items-center gap-1"><span class="w-3 h-3 rounded bg-rose-500 inline-block"></span> จองแล้ว</span>
+              <span class="inline-flex items-center gap-1"><span class="w-3 h-3 rounded bg-slate-200 inline-block"></span> นอกช่วงเปิดจอง</span>
+            </div>
+            <span class="font-semibold text-slate-500">ครึ่งบน = Day | ครึ่งล่าง = Night</span>
+          </div>
+
+          <div class="grid grid-cols-7 gap-1 text-center text-[10px] font-bold text-slate-500 pb-0.5">
+            <div class="text-rose-500">อา</div><div>จ</div><div>อ</div><div>พ</div><div>พฤ</div><div>ศ</div><div class="text-sky-600">ส</div>
+          </div>
+          <div id="admShiftCalendarGrid" class="grid grid-cols-7 gap-1"></div>
+        </div>
+
+        <!-- 5.3 ตารางสรุปเวรรายช่วงที่กำหนด / รายเดือน & สรุปจำนวนเวร/วันของพนักงานแต่ละคน -->
+        <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-100 space-y-3">
+          <div>
+            <h2 class="text-sm font-semibold text-slate-800">📊 สรุปตารางเวรและยอดพนักงาน</h2>
+            <p class="text-[11px] text-slate-400">แสดงชื่อเล่นพนักงานในแต่ละวัน (Day/Night) และสรุปจำนวนเวร/วันด้านล่าง</p>
+          </div>
+
+          <div class="grid grid-cols-2 gap-2">
+            <div>
+              <label class="block text-[11px] text-slate-500 mb-0.5">รูปแบบช่วงสรุป</label>
+              <select id="admShiftSumMode" onchange="handleAdminShiftSummaryFilterChange()" class="w-full rounded-xl border border-slate-200 bg-slate-50 px-2.5 py-2 text-xs">
+                <option value="CONFIG_RANGE">ตามช่วงที่เปิดจอง</option>
+                <option value="MONTH">รายเดือน</option>
+                <option value="CUSTOM">กำหนดช่วงวันเอง</option>
+              </select>
+            </div>
+            <div id="admShiftSumMonthWrap" class="hidden">
+              <label class="block text-[11px] text-slate-500 mb-0.5">เลือกเดือน</label>
+              <input type="month" id="admShiftSumMonth" onchange="renderAdminShiftSummary()" class="w-full rounded-xl border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs" />
+            </div>
+          </div>
+
+          <div id="admShiftSumCustomWrap" class="hidden grid grid-cols-2 gap-2">
+            <div>
+              <label class="block text-[11px] text-slate-500 mb-0.5">ตั้งแต่วันที่</label>
+              <input type="date" id="admShiftSumStart" onchange="renderAdminShiftSummary()" class="w-full rounded-xl border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs" />
+            </div>
+            <div>
+              <label class="block text-[11px] text-slate-500 mb-0.5">ถึงวันที่</label>
+              <input type="date" id="admShiftSumEnd" onchange="renderAdminShiftSummary()" class="w-full rounded-xl border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs" />
+            </div>
+          </div>
+
+          <div id="admShiftSummaryRangeLabel" class="text-[11px] font-semibold text-emerald-700 bg-emerald-50 px-3 py-1.5 rounded-lg border border-emerald-100"></div>
+
+          <!-- ตารางรายวัน -->
+          <div class="overflow-x-auto rounded-xl border border-slate-200">
+            <table class="w-full text-[11px] text-left border-collapse">
+              <thead class="bg-slate-100 text-slate-700 font-semibold">
+                <tr>
+                  <th class="px-2.5 py-2 border-b border-slate-200 whitespace-nowrap">วันที่</th>
+                  <th class="px-2.5 py-2 border-b border-slate-200">☀️ Day (ชื่อเล่น)</th>
+                  <th class="px-2.5 py-2 border-b border-slate-200">🌙 Night (ชื่อเล่น)</th>
+                </tr>
+              </thead>
+              <tbody id="admShiftSummaryTableBody" class="divide-y divide-slate-100 bg-white"></tbody>
+            </table>
+          </div>
+
+          <!-- สรุปด้านล่างว่าแต่ละคนได้กี่เวร และกี่วัน -->
+          <div class="pt-2 space-y-2">
+            <h3 class="text-xs font-bold text-slate-800">👩‍⚕️ สรุปยอดเวรและจำนวนวันของพนักงานแต่ละคน</h3>
+            <div class="overflow-x-auto rounded-xl border border-emerald-200">
+              <table class="w-full text-[11px] text-left border-collapse">
+                <thead class="bg-emerald-50 text-emerald-900 font-semibold">
+                  <tr>
+                    <th class="px-2.5 py-2 border-b border-emerald-200">ชื่อเล่น (พนักงาน)</th>
+                    <th class="px-2 py-2 border-b border-emerald-200 text-center">Day</th>
+                    <th class="px-2 py-2 border-b border-emerald-200 text-center">Night</th>
+                    <th class="px-2 py-2 border-b border-emerald-200 text-center">รวมเวร</th>
+                    <th class="px-2 py-2 border-b border-emerald-200 text-center">รวมวัน</th>
+                  </tr>
+                </thead>
+                <tbody id="admShiftStaffTotalsBody" class="divide-y divide-emerald-100 bg-white"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
     </section>
 
   </main>
@@ -1347,6 +1609,79 @@
 
       <!-- พื้นที่แสดงเนื้อหารายงาน PDF ที่ออกแบบเรียงตามรายวัน -->
       <div id="pdfPreviewContainer" class="p-4 sm:p-6 bg-white text-slate-800 overflow-x-auto"></div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- Popup Modal: ยืนยันการจองเวร (สำหรับพนักงาน)                            -->
+  <!-- ===================================================================== -->
+  <div
+    id="cgShiftConfirmModal"
+    onclick="if(event.target === this) closeCgShiftConfirmModal()"
+    class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4"
+  >
+    <div class="bg-white rounded-3xl max-w-sm w-full p-5 shadow-2xl border border-slate-100 space-y-4">
+      <div class="flex items-center justify-between border-b border-slate-100 pb-2.5">
+        <h3 class="text-sm font-bold text-slate-800">📅 ยืนยันการจองเวร</h3>
+        <button type="button" onclick="closeCgShiftConfirmModal()" class="text-slate-400 hover:text-slate-600 text-sm font-bold px-2">✕</button>
+      </div>
+      <div id="cgShiftConfirmDetails" class="space-y-2 text-xs text-slate-700"></div>
+      <div class="bg-rose-50 border border-rose-200 rounded-xl p-2.5 text-[11px] text-rose-700 leading-relaxed">
+        🔒 <b>หมายเหตุ:</b> เมื่อกดยืนยันจองเวรแล้วจะไม่สามารถยกเลิกหรือเปลี่ยนแปลงเองได้ หากจำเป็นต้องแก้ไขกรุณาแจ้งแอดมิน
+      </div>
+      <div class="grid grid-cols-2 gap-2">
+        <button type="button" onclick="closeCgShiftConfirmModal()" class="py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-xs transition">
+          ยกเลิก
+        </button>
+        <button type="button" onclick="confirmCaregiverShiftBooking()" class="py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-xs shadow-sm transition">
+          ✅ ยืนยันจองเวร
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- Popup Modal: แก้ไข / มอบหมาย / ยกเลิกการจองเวร (สำหรับ Admin)          -->
+  <!-- ===================================================================== -->
+  <div
+    id="admShiftEditModal"
+    onclick="if(event.target === this) closeAdminShiftEditModal()"
+    class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4"
+  >
+    <div class="bg-white rounded-3xl max-w-sm w-full p-5 shadow-2xl border border-slate-100 space-y-3.5">
+      <div class="flex items-center justify-between border-b border-slate-100 pb-2.5">
+        <h3 class="text-sm font-bold text-slate-800">✏️ จัดการ / แก้ไขตารางเวร (Admin)</h3>
+        <button type="button" onclick="closeAdminShiftEditModal()" class="text-slate-400 hover:text-slate-600 text-sm font-bold px-2">✕</button>
+      </div>
+
+      <div id="admShiftEditInfo" class="bg-slate-50 rounded-xl p-3 border border-slate-200 text-xs space-y-1"></div>
+
+      <div id="admShiftEditAuditBox" class="hidden bg-amber-50 rounded-xl p-2.5 border border-amber-200 text-[11px] text-amber-800"></div>
+
+      <div>
+        <label class="block text-xs font-medium text-slate-700 mb-1">ช่วงเวรที่ต้องการแก้ไข</label>
+        <select id="admShiftEditScope" class="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs">
+          <option value="DAY">☀️ เฉพาะเวร Day</option>
+          <option value="NIGHT">🌙 เฉพาะเวร Night</option>
+          <option value="BOTH">☀️+🌙 ทั้งวัน (Day และ Night พร้อมกัน)</option>
+        </select>
+      </div>
+
+      <div>
+        <label class="block text-xs font-medium text-slate-700 mb-1">เลือกพนักงานผู้รับเวร (หรือเลือกว่างเพื่อยกเลิก)</label>
+        <select id="admShiftEditCaregiver" class="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs">
+          <option value="">-- ว่าง / ยกเลิกการจอง --</option>
+        </select>
+      </div>
+
+      <div class="grid grid-cols-2 gap-2 pt-1">
+        <button type="button" onclick="closeAdminShiftEditModal()" class="py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-xs transition">
+          ปิด
+        </button>
+        <button type="button" onclick="submitAdminShiftEdit()" class="py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-xs shadow-sm transition">
+          💾 บันทึกการแก้ไข
+        </button>
+      </div>
     </div>
   </div>
 
@@ -2494,33 +2829,45 @@
       document.getElementById("selectedPatientInfoCard").classList.add("hidden");
       adminCaregiverViewDirty = false;
       caregiverHistoryDirty = true;
+      caregiverShiftsDirty = true;
       if (currentCaregiverTab === "history") {
         renderCaregiverHistory();
         caregiverHistoryDirty = false;
+      } else if (currentCaregiverTab === "shifts") {
+        renderCaregiverShiftsSection();
+        caregiverShiftsDirty = false;
       }
     }
 
+    let caregiverShiftsDirty = true;
+
     function switchCaregiverTab(tab) {
       currentCaregiverTab = tab;
-      const formSec = document.getElementById("cgSectionForm");
-      const histSec = document.getElementById("cgSectionHistory");
-      const btnForm = document.getElementById("cgTabBtnForm");
-      const btnHist = document.getElementById("cgTabBtnHistory");
+      const tabs = {
+        form: { sec: "cgSectionForm", btn: "cgTabBtnForm" },
+        shifts: { sec: "cgSectionShifts", btn: "cgTabBtnShifts" },
+        history: { sec: "cgSectionHistory", btn: "cgTabBtnHistory" }
+      };
 
-      if (tab === "form") {
-        formSec.classList.remove("hidden");
-        histSec.classList.add("hidden");
-        btnForm.className = "py-2 text-xs font-semibold rounded-lg bg-white text-emerald-700 shadow-sm transition";
-        btnHist.className = "py-2 text-xs font-semibold rounded-lg text-slate-600 hover:text-slate-800 transition";
-      } else {
-        formSec.classList.add("hidden");
-        histSec.classList.remove("hidden");
-        btnHist.className = "py-2 text-xs font-semibold rounded-lg bg-white text-emerald-700 shadow-sm transition";
-        btnForm.className = "py-2 text-xs font-semibold rounded-lg text-slate-600 hover:text-slate-800 transition";
-        if (caregiverHistoryDirty) {
-          renderCaregiverHistory();
-          caregiverHistoryDirty = false;
+      Object.keys(tabs).forEach(function (k) {
+        const sEl = document.getElementById(tabs[k].sec);
+        const bEl = document.getElementById(tabs[k].btn);
+        if (!sEl || !bEl) return;
+        if (k === tab) {
+          sEl.classList.remove("hidden");
+          bEl.className = "py-2 text-xs font-semibold rounded-lg bg-white text-emerald-700 shadow-sm transition";
+        } else {
+          sEl.classList.add("hidden");
+          bEl.className = "py-2 text-xs font-semibold rounded-lg text-slate-600 hover:text-slate-800 transition";
         }
+      });
+
+      if (tab === "history" && caregiverHistoryDirty) {
+        renderCaregiverHistory();
+        caregiverHistoryDirty = false;
+      } else if (tab === "shifts" && caregiverShiftsDirty) {
+        renderCaregiverShiftsSection();
+        caregiverShiftsDirty = false;
       }
     }
 
@@ -3194,7 +3541,7 @@
      * ========================================================================
      */
     let currentAdminTab = "users";
-    let adminTabDirty = { users: true, access: true, patients: true, reports: true };
+    let adminTabDirty = { users: true, access: true, patients: true, reports: true, shifts: true };
 
     function renderAdminTabIfNeeded(tab) {
       if (!appState || !adminTabDirty[tab]) return;
@@ -3206,6 +3553,8 @@
         renderAdminPatientsList(appState.patients || []);
       } else if (tab === "reports") {
         renderAdminReportsSection(appState.patients || [], appState.reports || []);
+      } else if (tab === "shifts") {
+        renderAdminShiftsSection();
       }
       adminTabDirty[tab] = false;
     }
@@ -3216,7 +3565,8 @@
         users: { sec: "admSectionUsers", btn: "admTabUsers" },
         access: { sec: "admSectionAccess", btn: "admTabAccess" },
         patients: { sec: "admSectionPatients", btn: "admTabPatients" },
-        reports: { sec: "admSectionReports", btn: "admTabReports" }
+        reports: { sec: "admSectionReports", btn: "admTabReports" },
+        shifts: { sec: "admSectionShifts", btn: "admTabShifts" }
       };
 
       Object.keys(tabs).forEach(function (k) {
@@ -3257,7 +3607,7 @@
           tokenBadge.className = "text-[10px] font-semibold px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800";
         }
       }
-      adminTabDirty = { users: true, access: true, patients: true, reports: true };
+      adminTabDirty = { users: true, access: true, patients: true, reports: true, shifts: true };
       renderAdminTabIfNeeded(currentAdminTab);
     }
 
@@ -4168,6 +4518,878 @@
         hour: "2-digit",
         minute: "2-digit"
       }) + " น.";
+    }
+
+    /**
+     * ========================================================================
+     * 7.8 ระบบจองเวรพนักงานด้วยตนเอง & จัดการตารางเวรสำหรับ Admin
+     * ========================================================================
+     */
+    const THAI_MONTH_NAMES = [
+      "มกราคม", "กุมภาพันธ์", "มีนาคม", "เมษายน", "พฤษภาคม", "มิถุนายน",
+      "กรกฎาคม", "สิงหาคม", "กันยายน", "ตุลาคม", "พฤศจิกายน", "ธันวาคม"
+    ];
+
+    const nowInitDate = new Date();
+    const shiftCalState = {
+      caregiver: { year: nowInitDate.getFullYear(), month: nowInitDate.getMonth() },
+      admin: { year: nowInitDate.getFullYear(), month: nowInitDate.getMonth() }
+    };
+
+    let pendingCaregiverShiftBooking = null;
+    let pendingAdminShiftEdit = null;
+
+    function pad2(n) {
+      return String(n).padStart(2, "0");
+    }
+
+    function formatThaiMonthYear(year, monthIdx) {
+      return THAI_MONTH_NAMES[monthIdx] + " " + (year + 543);
+    }
+
+    function getMonthStartEnd(ymStr) {
+      if (!ymStr || ymStr.indexOf("-") === -1) return { start: "", end: "" };
+      const parts = ymStr.split("-");
+      const y = parseInt(parts[0], 10);
+      const m = parseInt(parts[1], 10);
+      if (isNaN(y) || isNaN(m)) return { start: "", end: "" };
+      const lastDay = new Date(y, m, 0).getDate();
+      return {
+        start: `${y}-${pad2(m)}-01`,
+        end: `${y}-${pad2(m)}-${pad2(lastDay)}`
+      };
+    }
+
+    function formatYmdToThaiShort(ymd) {
+      if (!ymd) return "-";
+      const p = String(ymd).split("-");
+      if (p.length !== 3) return ymd;
+      const y = parseInt(p[0], 10) + 543;
+      const m = parseInt(p[1], 10);
+      const d = parseInt(p[2], 10);
+      return `${d}/${m}/${String(y).slice(-2)}`;
+    }
+
+    function getShiftConfigByPatientId(patientId) {
+      const cfgs = (appState && appState.shiftConfigs) || [];
+      return cfgs.find(function (c) { return c.patient_id === patientId; }) || null;
+    }
+
+    function getShiftBookingsMap(patientId) {
+      const bookings = (appState && appState.shiftBookings) || [];
+      const map = {};
+      bookings.forEach(function (b) {
+        if (b.patient_id !== patientId) return;
+        const key = `${b.shift_date}|${String(b.shift_type || "").toUpperCase()}`;
+        map[key] = b;
+      });
+      return map;
+    }
+
+    function changeShiftCalendarMonth(mode, delta) {
+      const st = shiftCalState[mode];
+      if (!st) return;
+      st.month += delta;
+      if (st.month < 0) {
+        st.month = 11;
+        st.year--;
+      } else if (st.month > 11) {
+        st.month = 0;
+        st.year++;
+      }
+      if (mode === "caregiver") {
+        renderCaregiverShiftCalendar();
+        renderCaregiverMyShiftsSummary();
+      } else {
+        renderAdminShiftCalendar();
+      }
+    }
+
+    // ------------------------------------------------------------------------
+    // A. ส่วนของพนักงานเฝ้าไข้ (CAREGIVER SHIFT BOOKING)
+    // ------------------------------------------------------------------------
+    function renderCaregiverShiftsSection() {
+      const sel = document.getElementById("cgShiftPatientSelect");
+      if (!sel || !appState) return;
+      const prevVal = sel.value;
+      const activePatients = (appState.patients || []).filter(function (p) {
+        return p.patient_status === "ACTIVE";
+      });
+
+      sel.innerHTML = '<option value="">-- เลือกรายชื่อคนไข้ --</option>';
+      const frag = document.createDocumentFragment();
+      activePatients.forEach(function (p) {
+        const cfg = getShiftConfigByPatientId(p.patient_id);
+        const isOpen = cfg && String(cfg.is_open || "").toUpperCase() === "OPEN";
+        const opt = document.createElement("option");
+        opt.value = p.patient_id;
+        opt.textContent = p.full_name + (isOpen ? " (เปิดจองเวร)" : "");
+        frag.appendChild(opt);
+      });
+      sel.appendChild(frag);
+
+      if (prevVal && activePatients.some(function (p) { return p.patient_id === prevVal; })) {
+        sel.value = prevVal;
+      } else {
+        // เลือกคนไข้ที่เปิดจองคนแรกให้อัตโนมัติเพื่อให้ใช้งานไว
+        const firstOpen = activePatients.find(function (p) {
+          const cfg = getShiftConfigByPatientId(p.patient_id);
+          return cfg && String(cfg.is_open || "").toUpperCase() === "OPEN";
+        });
+        if (firstOpen) {
+          sel.value = firstOpen.patient_id;
+          const cfg = getShiftConfigByPatientId(firstOpen.patient_id);
+          if (cfg && cfg.start_date) {
+            const sp = cfg.start_date.split("-");
+            shiftCalState.caregiver.year = parseInt(sp[0], 10);
+            shiftCalState.caregiver.month = parseInt(sp[1], 10) - 1;
+          }
+        }
+      }
+
+      renderCaregiverShiftCalendar();
+      renderCaregiverMyShiftsSummary();
+    }
+
+    function handleCaregiverShiftPatientChange() {
+      const patId = document.getElementById("cgShiftPatientSelect").value;
+      const cfg = getShiftConfigByPatientId(patId);
+      if (cfg && cfg.start_date) {
+        const sp = cfg.start_date.split("-");
+        if (sp.length === 3) {
+          shiftCalState.caregiver.year = parseInt(sp[0], 10);
+          shiftCalState.caregiver.month = parseInt(sp[1], 10) - 1;
+        }
+      }
+      renderCaregiverShiftCalendar();
+      renderCaregiverMyShiftsSummary();
+    }
+
+    function renderCaregiverShiftCalendar() {
+      const patId = document.getElementById("cgShiftPatientSelect").value;
+      const banner = document.getElementById("cgShiftConfigBanner");
+      const grid = document.getElementById("cgShiftCalendarGrid");
+      const label = document.getElementById("cgShiftMonthLabel");
+
+      const st = shiftCalState.caregiver;
+      label.textContent = formatThaiMonthYear(st.year, st.month);
+
+      if (!patId) {
+        banner.classList.add("hidden");
+        grid.innerHTML = '<div class="col-span-7 py-8 text-center text-xs text-slate-400 bg-slate-50 rounded-xl border border-slate-100">กรุณาเลือกรายชื่อคนไข้ด้านบนเพื่อดูปฏิทินเวร</div>';
+        return;
+      }
+
+      const cfg = getShiftConfigByPatientId(patId);
+      const isOpen = cfg && String(cfg.is_open || "").toUpperCase() === "OPEN";
+      const modeText = cfg && cfg.booking_mode === "FULL_DAY_ONLY"
+        ? "แบบทั้งวันเท่านั้น (Day และ Night พร้อมกัน)"
+        : "แบบแยกเวร (เลือก Day หรือ Night ก็ได้)";
+
+      banner.classList.remove("hidden");
+      if (isOpen) {
+        banner.className = "rounded-xl p-3 text-xs border bg-emerald-50 border-emerald-200 text-emerald-900 space-y-0.5";
+        banner.innerHTML = `
+          <p class="font-bold">🟢 เปิดให้จองเวร: ${escapeHtml(formatYmdToThaiShort(cfg.start_date))} ถึง ${escapeHtml(formatYmdToThaiShort(cfg.end_date))}</p>
+          <p class="text-[11px] text-emerald-800">เงื่อนไข: <b>${escapeHtml(modeText)}</b></p>
+        `;
+      } else {
+        banner.className = "rounded-xl p-3 text-xs border bg-slate-100 border-slate-200 text-slate-600 space-y-0.5";
+        banner.innerHTML = `<p class="font-semibold">⚪ คนไข้รายนี้ยังไม่ได้เปิดให้จองเวรในขณะนี้ (กรุณาติดต่อแอดมิน)</p>`;
+      }
+
+      renderSplitCalendarGrid(grid, patId, st.year, st.month, "caregiver", cfg);
+    }
+
+    function renderSplitCalendarGrid(gridEl, patientId, year, monthIdx, mode, cfg) {
+      gridEl.innerHTML = "";
+      const firstDow = new Date(year, monthIdx, 1).getDay();
+      const daysInMonth = new Date(year, monthIdx + 1, 0).getDate();
+      const bookingMap = getShiftBookingsMap(patientId);
+      const isOpenCfg = cfg && String(cfg.is_open || "").toUpperCase() === "OPEN";
+      const cfgStart = (cfg && cfg.start_date) || "";
+      const cfgEnd = (cfg && cfg.end_date) || "";
+      const isFullDayOnly = cfg && String(cfg.booking_mode || "").toUpperCase() === "FULL_DAY_ONLY";
+
+      const frag = document.createDocumentFragment();
+
+      for (let i = 0; i < firstDow; i++) {
+        const emptyCell = document.createElement("div");
+        emptyCell.className = "h-16 rounded-lg bg-slate-50/60";
+        frag.appendChild(emptyCell);
+      }
+
+      for (let day = 1; day <= daysInMonth; day++) {
+        const dateStr = `${year}-${pad2(monthIdx + 1)}-${pad2(day)}`;
+        const inOpenRange = isOpenCfg && dateStr >= cfgStart && dateStr <= cfgEnd;
+        const dayBk = bookingMap[`${dateStr}|DAY`] || null;
+        const nightBk = bookingMap[`${dateStr}|NIGHT`] || null;
+
+        const cell = document.createElement("div");
+        cell.className = "rounded-lg border overflow-hidden flex flex-col h-[68px] shadow-xs " +
+          (inOpenRange ? "border-slate-300 bg-white" : "border-slate-200/70 bg-slate-50");
+
+        // Header date number strip
+        const headerDiv = document.createElement("div");
+        headerDiv.className = "text-[9px] font-bold text-center leading-tight py-0.5 bg-slate-100/90 text-slate-700 border-b border-slate-200";
+        headerDiv.textContent = day;
+        cell.appendChild(headerDiv);
+
+        // Top half: DAY
+        const dayBtn = document.createElement("button");
+        dayBtn.type = "button";
+        if (dayBk) {
+          dayBtn.className = "flex-1 w-full text-[9px] font-semibold leading-none px-0.5 truncate bg-rose-500 text-white hover:bg-rose-600 transition border-b border-white/40";
+          dayBtn.textContent = "D:" + (dayBk.caregiver_nickname || dayBk.caregiver_name || "จองแล้ว");
+          dayBtn.title = `Day: ${dayBk.caregiver_name || ""} (${dayBk.caregiver_nickname || ""})`;
+        } else if (inOpenRange) {
+          dayBtn.className = "flex-1 w-full text-[9px] font-semibold leading-none px-0.5 bg-emerald-500 text-white hover:bg-emerald-600 transition border-b border-white/40 cursor-pointer";
+          dayBtn.textContent = "D:ว่าง";
+          dayBtn.title = "Day ว่าง — กดเพื่อจอง";
+        } else {
+          dayBtn.className = "flex-1 w-full text-[9px] leading-none px-0.5 bg-slate-100 text-slate-400 border-b border-slate-200 " + (mode === "admin" ? "hover:bg-slate-200 cursor-pointer" : "cursor-default");
+          dayBtn.textContent = "D:-";
+        }
+        dayBtn.onclick = function () {
+          if (mode === "admin") {
+            openAdminShiftEditModal(patientId, dateStr, "DAY");
+          } else {
+            handleCaregiverClickShiftSlot(patientId, dateStr, "DAY", inOpenRange, isFullDayOnly, dayBk, nightBk);
+          }
+        };
+        cell.appendChild(dayBtn);
+
+        // Bottom half: NIGHT
+        const nightBtn = document.createElement("button");
+        nightBtn.type = "button";
+        if (nightBk) {
+          nightBtn.className = "flex-1 w-full text-[9px] font-semibold leading-none px-0.5 truncate bg-rose-600 text-white hover:bg-rose-700 transition";
+          nightBtn.textContent = "N:" + (nightBk.caregiver_nickname || nightBk.caregiver_name || "จองแล้ว");
+          nightBtn.title = `Night: ${nightBk.caregiver_name || ""} (${nightBk.caregiver_nickname || ""})`;
+        } else if (inOpenRange) {
+          nightBtn.className = "flex-1 w-full text-[9px] font-semibold leading-none px-0.5 bg-emerald-600 text-white hover:bg-emerald-700 transition cursor-pointer";
+          nightBtn.textContent = "N:ว่าง";
+          nightBtn.title = "Night ว่าง — กดเพื่อจอง";
+        } else {
+          nightBtn.className = "flex-1 w-full text-[9px] leading-none px-0.5 bg-slate-200/70 text-slate-400 " + (mode === "admin" ? "hover:bg-slate-300 cursor-pointer" : "cursor-default");
+          nightBtn.textContent = "N:-";
+        }
+        nightBtn.onclick = function () {
+          if (mode === "admin") {
+            openAdminShiftEditModal(patientId, dateStr, "NIGHT");
+          } else {
+            handleCaregiverClickShiftSlot(patientId, dateStr, "NIGHT", inOpenRange, isFullDayOnly, dayBk, nightBk);
+          }
+        };
+        cell.appendChild(nightBtn);
+
+        frag.appendChild(cell);
+      }
+
+      gridEl.appendChild(frag);
+    }
+
+    function handleCaregiverClickShiftSlot(patientId, dateStr, clickedSlot, inOpenRange, isFullDayOnly, dayBk, nightBk) {
+      if (!inOpenRange) {
+        showGlobalAlert("วันที่เลือกอยู่นอกช่วงเวลาที่แอดมินเปิดให้จองเวร", "error");
+        return;
+      }
+
+      if (isFullDayOnly) {
+        if (dayBk || nightBk) {
+          const who = (dayBk && (dayBk.caregiver_nickname || dayBk.caregiver_name)) || (nightBk && (nightBk.caregiver_nickname || nightBk.caregiver_name)) || "";
+          showGlobalAlert(`วันที่ ${formatYmdToThaiShort(dateStr)} มีการจองแล้ว (${who}) หากต้องการเปลี่ยนแปลงกรุณาแจ้งแอดมิน`, "error");
+          return;
+        }
+        openCgShiftConfirmModal(patientId, dateStr, "BOTH");
+        return;
+      }
+
+      const existing = clickedSlot === "DAY" ? dayBk : nightBk;
+      if (existing) {
+        const who = existing.caregiver_nickname || existing.caregiver_name || "พนักงานท่านอื่น";
+        showGlobalAlert(`เวร ${clickedSlot} วันที่ ${formatYmdToThaiShort(dateStr)} มีผู้จองแล้ว (${who}) ไม่สามารถแก้ไขเองได้ กรุณาแจ้งแอดมิน`, "error");
+        return;
+      }
+
+      openCgShiftConfirmModal(patientId, dateStr, clickedSlot);
+    }
+
+    function openCgShiftConfirmModal(patientId, dateStr, shiftType) {
+      const patients = (appState && appState.patients) || [];
+      const pat = patients.find(function (p) { return p.patient_id === patientId; });
+      const patName = pat ? pat.full_name : patientId;
+      const shiftLabel = shiftType === "BOTH"
+        ? "☀️+🌙 ทั้งวัน (เวร Day และ เวร Night)"
+        : (shiftType === "DAY" ? "☀️ เวรกลางวัน (Day)" : "🌙 เวรกลางคืน (Night)");
+
+      pendingCaregiverShiftBooking = {
+        patient_id: patientId,
+        shift_date: dateStr,
+        shift_type: shiftType
+      };
+
+      document.getElementById("cgShiftConfirmDetails").innerHTML = `
+        <div class="bg-emerald-50/70 rounded-xl p-3 border border-emerald-200 space-y-1.5">
+          <p><span class="text-slate-500">คนไข้:</span> <b class="text-slate-800">${escapeHtml(patName)}</b></p>
+          <p><span class="text-slate-500">วันที่:</span> <b class="text-slate-800">${escapeHtml(formatYmdToThaiShort(dateStr))} (${escapeHtml(dateStr)})</b></p>
+          <p><span class="text-slate-500">ช่วงเวร:</span> <b class="text-emerald-700">${escapeHtml(shiftLabel)}</b></p>
+        </div>
+      `;
+      document.getElementById("cgShiftConfirmModal").classList.remove("hidden");
+    }
+
+    function closeCgShiftConfirmModal() {
+      pendingCaregiverShiftBooking = null;
+      document.getElementById("cgShiftConfirmModal").classList.add("hidden");
+    }
+
+    async function confirmCaregiverShiftBooking() {
+      if (!pendingCaregiverShiftBooking) return;
+      const payload = Object.assign({
+        action: "caregiverBookShift",
+        line_user_id: lineProfile.userId
+      }, pendingCaregiverShiftBooking);
+
+      closeCgShiftConfirmModal();
+      showSavingModal("save", "กรุณารอสักครู่ ระบบกำลังบันทึกการจองเวรของคุณ...");
+
+      try {
+        const res = await postToGas(payload);
+        if (res.status === "success") {
+          showGlobalAlert("✅ " + res.message, "success");
+          showSaveSuccessModal("จองเวรเรียบร้อย", res.message);
+          appState = res.data;
+          if (appState && appState.authState === "ACTIVE") {
+            saveCachedDashboardState(lineProfile.userId, appState);
+          }
+          renderCaregiverShiftCalendar();
+          renderCaregiverMyShiftsSummary();
+          if (appState && appState.user && appState.user.role === "ADMIN") {
+            populateAdminView(appState);
+          }
+        } else {
+          showGlobalAlert(res.message || "ไม่สามารถจองเวรได้", "error");
+        }
+      } catch (err) {
+        showGlobalAlert("เกิดข้อผิดพลาดในการจองเวร: " + err.message, "error");
+      } finally {
+        closeSavingModal();
+      }
+    }
+
+    function renderCaregiverMyShiftsSummary() {
+      const listEl = document.getElementById("cgMyShiftsList");
+      const statsEl = document.getElementById("cgMyShiftStatsText");
+      const scopeEl = document.getElementById("cgMyShiftFilterScope");
+      if (!listEl || !appState || !appState.user) return;
+
+      const myUserId = appState.user.user_id || "";
+      const myLineId = appState.user.line_user_id || "";
+      const scope = scopeEl ? scopeEl.value : "MONTH";
+      const st = shiftCalState.caregiver;
+      const ymPrefix = `${st.year}-${pad2(st.month + 1)}`;
+
+      const myBookings = ((appState.shiftBookings) || []).filter(function (b) {
+        const isMine = (myUserId && b.caregiver_user_id === myUserId) || (myLineId && b.caregiver_line_id === myLineId);
+        if (!isMine) return false;
+        if (scope === "MONTH") {
+          return String(b.shift_date || "").indexOf(ymPrefix) === 0;
+        }
+        return true;
+      }).sort(function (a, b) {
+        if (a.shift_date !== b.shift_date) return a.shift_date < b.shift_date ? -1 : 1;
+        return a.shift_type === "DAY" ? -1 : 1;
+      });
+
+      const uniqueDaySet = {};
+      myBookings.forEach(function (b) { uniqueDaySet[b.shift_date] = true; });
+      const totalDays = Object.keys(uniqueDaySet).length;
+      statsEl.textContent = `รวมทั้งหมด ${myBookings.length} เวร (${totalDays} วัน)`;
+
+      listEl.innerHTML = "";
+      if (myBookings.length === 0) {
+        listEl.innerHTML = '<div class="text-center py-4 text-xs text-slate-400 bg-slate-50 rounded-xl border border-slate-100">ยังไม่มีรายการจองเวรของคุณในช่วงเวลานี้</div>';
+        return;
+      }
+
+      const frag = document.createDocumentFragment();
+      myBookings.forEach(function (b) {
+        const isDay = b.shift_type === "DAY";
+        const badgeCls = isDay
+          ? "bg-amber-100 text-amber-800 border-amber-200"
+          : "bg-indigo-100 text-indigo-800 border-indigo-200";
+        const badgeTxt = isDay ? "☀️ Day" : "🌙 Night";
+        const editedNote = b.last_edited_by_admin_name
+          ? `<p class="text-[10px] text-amber-600 mt-0.5">✏️ แก้ไขโดยแอดมิน: ${escapeHtml(b.last_edited_by_admin_name)}</p>`
+          : "";
+
+        const card = document.createElement("div");
+        card.className = "bg-slate-50 rounded-xl p-3 border border-slate-200/80 flex items-center justify-between text-xs";
+        card.innerHTML = `
+          <div>
+            <p class="font-bold text-slate-800">📅 ${escapeHtml(formatYmdToThaiShort(b.shift_date))} • ${escapeHtml(b.patient_name || b.patient_id)}</p>
+            ${editedNote}
+          </div>
+          <span class="px-2.5 py-1 rounded-full border font-semibold text-[11px] ${badgeCls}">${badgeTxt}</span>
+        `;
+        frag.appendChild(card);
+      });
+      listEl.appendChild(frag);
+    }
+
+    // ------------------------------------------------------------------------
+    // B. ส่วนของผู้ดูแลระบบ (ADMIN SHIFT CONFIG, CALENDAR EDIT & SUMMARY)
+    // ------------------------------------------------------------------------
+    function renderAdminShiftsSection() {
+      if (!appState) return;
+      const patients = appState.patients || [];
+
+      const cfgSel = document.getElementById("admShiftCfgPatient");
+      const calSel = document.getElementById("admShiftCalPatient");
+      const prevCfgPat = cfgSel.value;
+      const prevCalPat = calSel.value;
+
+      cfgSel.innerHTML = '<option value="" disabled selected>-- เลือกคนไข้ --</option>';
+      calSel.innerHTML = '<option value="">-- เลือกรายชื่อคนไข้ --</option>';
+
+      const f1 = document.createDocumentFragment();
+      const f2 = document.createDocumentFragment();
+      patients.forEach(function (p) {
+        const o1 = document.createElement("option");
+        o1.value = p.patient_id;
+        o1.textContent = p.full_name;
+        f1.appendChild(o1);
+
+        const o2 = document.createElement("option");
+        o2.value = p.patient_id;
+        o2.textContent = p.full_name;
+        f2.appendChild(o2);
+      });
+      cfgSel.appendChild(f1);
+      calSel.appendChild(f2);
+
+      // ตั้งค่าเดือนเริ่มต้นเป็นเดือนปัจจุบัน
+      const curYm = `${nowInitDate.getFullYear()}-${pad2(nowInitDate.getMonth() + 1)}`;
+      const cfgMonthEl = document.getElementById("admShiftCfgMonth");
+      if (cfgMonthEl && !cfgMonthEl.value) {
+        cfgMonthEl.value = curYm;
+        syncMonthToShiftDates();
+      }
+      const sumMonthEl = document.getElementById("admShiftSumMonth");
+      if (sumMonthEl && !sumMonthEl.value) {
+        sumMonthEl.value = curYm;
+      }
+
+      if (prevCfgPat && patients.some(function (p) { return p.patient_id === prevCfgPat; })) {
+        cfgSel.value = prevCfgPat;
+      }
+      if (prevCalPat && patients.some(function (p) { return p.patient_id === prevCalPat; })) {
+        calSel.value = prevCalPat;
+      } else if (patients.length > 0) {
+        const firstConfigured = (appState.shiftConfigs || [])[0];
+        calSel.value = firstConfigured ? firstConfigured.patient_id : patients[0].patient_id;
+      }
+
+      toggleAdminShiftPeriodInputs();
+      renderAdminShiftConfigList();
+      renderAdminShiftCalendar();
+      handleAdminShiftSummaryFilterChange();
+    }
+
+    function toggleAdminShiftPeriodInputs() {
+      const pType = document.getElementById("admShiftCfgPeriodType").value;
+      const mWrap = document.getElementById("admShiftCfgMonthWrap");
+      const rWrap = document.getElementById("admShiftCfgRangeWrap");
+      if (pType === "FULL_MONTH") {
+        mWrap.classList.remove("hidden");
+        rWrap.classList.add("hidden");
+        syncMonthToShiftDates();
+      } else {
+        mWrap.classList.add("hidden");
+        rWrap.classList.remove("hidden");
+      }
+    }
+
+    function syncMonthToShiftDates() {
+      const ym = document.getElementById("admShiftCfgMonth").value;
+      const bounds = getMonthStartEnd(ym);
+      if (bounds.start && bounds.end) {
+        document.getElementById("admShiftCfgStartDate").value = bounds.start;
+        document.getElementById("admShiftCfgEndDate").value = bounds.end;
+      }
+    }
+
+    function loadExistingShiftConfigToForm(patientId) {
+      const cfg = getShiftConfigByPatientId(patientId);
+      if (!cfg) return;
+      document.getElementById("admShiftCfgPeriodType").value = cfg.period_type || "RANGE";
+      document.getElementById("admShiftCfgOpen").value = cfg.is_open || "OPEN";
+      document.getElementById("admShiftCfgMode").value = cfg.booking_mode || "SPLIT";
+      document.getElementById("admShiftCfgStartDate").value = cfg.start_date || "";
+      document.getElementById("admShiftCfgEndDate").value = cfg.end_date || "";
+      if (cfg.start_date && cfg.start_date.length >= 7) {
+        document.getElementById("admShiftCfgMonth").value = cfg.start_date.slice(0, 7);
+      }
+      toggleAdminShiftPeriodInputs();
+    }
+
+    function selectPatientShiftFromConfigList(patientId) {
+      document.getElementById("admShiftCfgPatient").value = patientId;
+      loadExistingShiftConfigToForm(patientId);
+      document.getElementById("admShiftCalPatient").value = patientId;
+      handleAdminShiftCalPatientChange();
+    }
+
+    function renderAdminShiftConfigList() {
+      const container = document.getElementById("admShiftConfigList");
+      const configs = (appState && appState.shiftConfigs) || [];
+      container.innerHTML = "";
+
+      if (configs.length === 0) {
+        container.innerHTML = '<p class="text-[11px] text-slate-400 text-center py-2">ยังไม่มีการตั้งค่าเปิดจองเวร</p>';
+        return;
+      }
+
+      const frag = document.createDocumentFragment();
+      configs.forEach(function (c) {
+        const isOpen = String(c.is_open || "").toUpperCase() === "OPEN";
+        const modeTxt = c.booking_mode === "FULL_DAY_ONLY" ? "ทั้งวันเท่านั้น" : "แยก Day/Night";
+        const item = document.createElement("div");
+        item.className = "bg-slate-50 rounded-xl p-2.5 border border-slate-200 flex items-center justify-between gap-2 text-[11px]";
+        item.innerHTML = `
+          <div>
+            <p class="font-bold text-slate-800">${escapeHtml(c.patient_name || c.patient_id)} <span class="${isOpen ? "text-emerald-600" : "text-rose-600"}">(${isOpen ? "เปิดจอง" : "ปิดจอง"})</span></p>
+            <p class="text-slate-500">${escapeHtml(formatYmdToThaiShort(c.start_date))} - ${escapeHtml(formatYmdToThaiShort(c.end_date))} • ${escapeHtml(modeTxt)}</p>
+          </div>
+          <button type="button" onclick="selectPatientShiftFromConfigList('${escapeHtml(c.patient_id)}')" class="px-2.5 py-1 rounded-lg bg-white border border-slate-200 text-emerald-700 font-semibold hover:bg-emerald-50 shrink-0">
+            ดู/แก้
+          </button>
+        `;
+        frag.appendChild(item);
+      });
+      container.appendChild(frag);
+    }
+
+    async function handleAdminSaveShiftConfig(event) {
+      event.preventDefault();
+      const patientId = document.getElementById("admShiftCfgPatient").value;
+      const periodType = document.getElementById("admShiftCfgPeriodType").value;
+      if (periodType === "FULL_MONTH") {
+        syncMonthToShiftDates();
+      }
+      const startDate = document.getElementById("admShiftCfgStartDate").value;
+      const endDate = document.getElementById("admShiftCfgEndDate").value;
+      const bookingMode = document.getElementById("admShiftCfgMode").value;
+      const isOpen = document.getElementById("admShiftCfgOpen").value;
+
+      if (!patientId || !startDate || !endDate) {
+        showGlobalAlert("กรุณาเลือกคนไข้และกำหนดวันที่ให้ครบถ้วน", "error");
+        return;
+      }
+
+      showSavingModal("save", "กรุณารอสักครู่ ระบบกำลังบันทึกการตั้งค่าเปิดจองเวร...");
+      try {
+        const res = await postToGas({
+          action: "adminSaveShiftConfig",
+          admin_line_user_id: lineProfile.userId,
+          patient_id: patientId,
+          period_type: periodType,
+          start_date: startDate,
+          end_date: endDate,
+          booking_mode: bookingMode,
+          is_open: isOpen
+        });
+
+        if (res.status === "success") {
+          showGlobalAlert("✅ " + res.message, "success");
+          showSaveSuccessModal("บันทึกเรียบร้อย", res.message);
+          appState = res.data;
+          document.getElementById("admShiftCalPatient").value = patientId;
+          const sp = startDate.split("-");
+          if (sp.length === 3) {
+            shiftCalState.admin.year = parseInt(sp[0], 10);
+            shiftCalState.admin.month = parseInt(sp[1], 10) - 1;
+          }
+          populateAdminView(appState);
+        } else {
+          showGlobalAlert(res.message || "บันทึกการตั้งค่าไม่สำเร็จ", "error");
+        }
+      } catch (err) {
+        showGlobalAlert("เกิดข้อผิดพลาดในการบันทึกตั้งค่าเวร: " + err.message, "error");
+      } finally {
+        closeSavingModal();
+      }
+    }
+
+    function handleAdminShiftCalPatientChange() {
+      const patId = document.getElementById("admShiftCalPatient").value;
+      const cfg = getShiftConfigByPatientId(patId);
+      if (cfg && cfg.start_date) {
+        const sp = cfg.start_date.split("-");
+        if (sp.length === 3) {
+          shiftCalState.admin.year = parseInt(sp[0], 10);
+          shiftCalState.admin.month = parseInt(sp[1], 10) - 1;
+        }
+      }
+      renderAdminShiftCalendar();
+      renderAdminShiftSummary();
+    }
+
+    function renderAdminShiftCalendar() {
+      const patId = document.getElementById("admShiftCalPatient").value;
+      const grid = document.getElementById("admShiftCalendarGrid");
+      const label = document.getElementById("admShiftMonthLabel");
+      const st = shiftCalState.admin;
+      label.textContent = formatThaiMonthYear(st.year, st.month);
+
+      if (!patId) {
+        grid.innerHTML = '<div class="col-span-7 py-6 text-center text-xs text-slate-400 bg-slate-50 rounded-xl">กรุณาเลือกคนไข้ด้านบน</div>';
+        return;
+      }
+
+      const cfg = getShiftConfigByPatientId(patId);
+      renderSplitCalendarGrid(grid, patId, st.year, st.month, "admin", cfg);
+    }
+
+    function openAdminShiftEditModal(patientId, dateStr, shiftType) {
+      const patients = (appState && appState.patients) || [];
+      const pat = patients.find(function (p) { return p.patient_id === patientId; });
+      const patName = pat ? pat.full_name : patientId;
+
+      const bMap = getShiftBookingsMap(patientId);
+      const existing = bMap[`${dateStr}|${shiftType}`] || null;
+      const cfg = getShiftConfigByPatientId(patientId);
+      const isFullDayOnly = cfg && String(cfg.booking_mode || "").toUpperCase() === "FULL_DAY_ONLY";
+
+      pendingAdminShiftEdit = {
+        patient_id: patientId,
+        shift_date: dateStr,
+        shift_type: shiftType
+      };
+
+      document.getElementById("admShiftEditInfo").innerHTML = `
+        <p><span class="text-slate-500">คนไข้:</span> <b class="text-slate-800">${escapeHtml(patName)}</b></p>
+        <p><span class="text-slate-500">วันที่:</span> <b class="text-slate-800">${escapeHtml(formatYmdToThaiShort(dateStr))} (${escapeHtml(dateStr)})</b></p>
+        <p><span class="text-slate-500">ผู้จองปัจจุบัน (${shiftType}):</span> <b class="${existing ? "text-rose-600" : "text-emerald-600"}">${existing ? escapeHtml((existing.caregiver_nickname || "-") + " (" + existing.caregiver_name + ")") : "ว่าง (ยังไม่มีผู้จอง)"}</b></p>
+      `;
+
+      const auditBox = document.getElementById("admShiftEditAuditBox");
+      if (existing && existing.last_edited_by_admin_name) {
+        auditBox.classList.remove("hidden");
+        auditBox.innerHTML = `✏️ <b>แก้ไขล่าสุดโดยแอดมิน:</b> ${escapeHtml(existing.last_edited_by_admin_name)}<br/><span class="text-[10px]">เวลา: ${escapeHtml(formatThaiDate(existing.last_edited_at))}</span>`;
+      } else {
+        auditBox.classList.add("hidden");
+      }
+
+      const scopeSel = document.getElementById("admShiftEditScope");
+      scopeSel.value = isFullDayOnly ? "BOTH" : shiftType;
+
+      const cgSel = document.getElementById("admShiftEditCaregiver");
+      const caregivers = ((appState && appState.users) || []).filter(function (u) {
+        return u.role === "CAREGIVER" || u.role === "ADMIN";
+      });
+
+      cgSel.innerHTML = '<option value="">-- ว่าง / ยกเลิกการจอง --</option>';
+      const frag = document.createDocumentFragment();
+      caregivers.forEach(function (u) {
+        const nick = (u["ชื่อเล่น"] && u["ชื่อเล่น"] !== "-") ? u["ชื่อเล่น"] : "";
+        const opt = document.createElement("option");
+        opt.value = u.user_id;
+        opt.textContent = nick ? `${nick} (${u.full_name})` : u.full_name;
+        frag.appendChild(opt);
+      });
+      cgSel.appendChild(frag);
+
+      cgSel.value = existing ? (existing.caregiver_user_id || "") : "";
+      document.getElementById("admShiftEditModal").classList.remove("hidden");
+    }
+
+    function closeAdminShiftEditModal() {
+      pendingAdminShiftEdit = null;
+      document.getElementById("admShiftEditModal").classList.add("hidden");
+    }
+
+    async function submitAdminShiftEdit() {
+      if (!pendingAdminShiftEdit) return;
+      const scope = document.getElementById("admShiftEditScope").value;
+      const targetCaregiverId = document.getElementById("admShiftEditCaregiver").value;
+
+      const payload = {
+        action: "adminUpdateShiftBooking",
+        admin_line_user_id: lineProfile.userId,
+        patient_id: pendingAdminShiftEdit.patient_id,
+        shift_date: pendingAdminShiftEdit.shift_date,
+        shift_type: scope,
+        target_caregiver_user_id: targetCaregiverId
+      };
+
+      closeAdminShiftEditModal();
+      showSavingModal("edit", "กรุณารอสักครู่ ระบบกำลังแก้ไขตารางเวร...");
+
+      try {
+        const res = await postToGas(payload);
+        if (res.status === "success") {
+          showGlobalAlert("✅ " + res.message, "success");
+          showSaveSuccessModal("แก้ไขเรียบร้อย", res.message);
+          appState = res.data;
+          populateAdminView(appState);
+        } else {
+          showGlobalAlert(res.message || "แก้ไขตารางเวรไม่สำเร็จ", "error");
+        }
+      } catch (err) {
+        showGlobalAlert("เกิดข้อผิดพลาดในการแก้ไขตารางเวร: " + err.message, "error");
+      } finally {
+        closeSavingModal();
+      }
+    }
+
+    function handleAdminShiftSummaryFilterChange() {
+      const mode = document.getElementById("admShiftSumMode").value;
+      document.getElementById("admShiftSumMonthWrap").classList.toggle("hidden", mode !== "MONTH");
+      document.getElementById("admShiftSumCustomWrap").classList.toggle("hidden", mode !== "CUSTOM");
+      renderAdminShiftSummary();
+    }
+
+    function renderAdminShiftSummary() {
+      const patId = document.getElementById("admShiftCalPatient").value;
+      const mode = document.getElementById("admShiftSumMode").value;
+      const rangeLabel = document.getElementById("admShiftSummaryRangeLabel");
+      const tbody = document.getElementById("admShiftSummaryTableBody");
+      const totalsBody = document.getElementById("admShiftStaffTotalsBody");
+
+      if (!patId) {
+        rangeLabel.textContent = "กรุณาเลือกคนไข้ด้านบนเพื่อดูสรุปตารางเวร";
+        tbody.innerHTML = "";
+        totalsBody.innerHTML = "";
+        return;
+      }
+
+      let startDate = "";
+      let endDate = "";
+      const cfg = getShiftConfigByPatientId(patId);
+
+      if (mode === "CONFIG_RANGE") {
+        if (cfg && cfg.start_date && cfg.end_date) {
+          startDate = cfg.start_date;
+          endDate = cfg.end_date;
+        } else {
+          const st = shiftCalState.admin;
+          const b = getMonthStartEnd(`${st.year}-${pad2(st.month + 1)}`);
+          startDate = b.start;
+          endDate = b.end;
+        }
+      } else if (mode === "MONTH") {
+        const ym = document.getElementById("admShiftSumMonth").value || `${nowInitDate.getFullYear()}-${pad2(nowInitDate.getMonth() + 1)}`;
+        const b = getMonthStartEnd(ym);
+        startDate = b.start;
+        endDate = b.end;
+      } else {
+        startDate = document.getElementById("admShiftSumStart").value;
+        endDate = document.getElementById("admShiftSumEnd").value;
+      }
+
+      if (!startDate || !endDate || startDate > endDate) {
+        rangeLabel.textContent = "กรุณากำหนดวันเริ่มต้น - วันสิ้นสุดให้ถูกต้อง";
+        tbody.innerHTML = "";
+        totalsBody.innerHTML = "";
+        return;
+      }
+
+      rangeLabel.textContent = `ช่วงสรุปตารางเวร: ${formatYmdToThaiShort(startDate)} ถึง ${formatYmdToThaiShort(endDate)}`;
+
+      // สร้างรายการวันที่ทั้งหมดในช่วง (จำกัดไม่เกิน 62 วันเพื่อป้องกันการค้าง)
+      const dateList = [];
+      const curD = new Date(startDate + "T00:00:00");
+      const endD = new Date(endDate + "T00:00:00");
+      let guard = 0;
+      while (curD <= endD && guard < 62) {
+        dateList.push(`${curD.getFullYear()}-${pad2(curD.getMonth() + 1)}-${pad2(curD.getDate())}`);
+        curD.setDate(curD.getDate() + 1);
+        guard++;
+      }
+
+      const bMap = getShiftBookingsMap(patId);
+      const staffStats = {}; // key: caregiver_user_id || caregiver_name
+
+      const addStat = function (bk) {
+        if (!bk) return;
+        const key = bk.caregiver_user_id || bk.caregiver_name;
+        if (!staffStats[key]) {
+          staffStats[key] = {
+            nickname: bk.caregiver_nickname || bk.caregiver_name || "-",
+            fullName: bk.caregiver_name || "-",
+            dayCount: 0,
+            nightCount: 0,
+            daysSet: {}
+          };
+        }
+        if (bk.shift_type === "DAY") staffStats[key].dayCount++;
+        if (bk.shift_type === "NIGHT") staffStats[key].nightCount++;
+        staffStats[key].daysSet[bk.shift_date] = true;
+      };
+
+      const rowsHtml = dateList.map(function (dStr) {
+        const dayBk = bMap[`${dStr}|DAY`] || null;
+        const nightBk = bMap[`${dStr}|NIGHT`] || null;
+        addStat(dayBk);
+        addStat(nightBk);
+
+        const dayCell = dayBk
+          ? `<span class="inline-block px-2 py-0.5 rounded-md bg-rose-50 text-rose-700 border border-rose-200 font-semibold">${escapeHtml(dayBk.caregiver_nickname || dayBk.caregiver_name)}</span>` +
+            (dayBk.last_edited_by_admin_name ? `<span class="block text-[9px] text-amber-600">แก้โดย: ${escapeHtml(dayBk.last_edited_by_admin_name)}</span>` : "")
+          : `<span class="text-emerald-600 text-[10px]">ว่าง</span>`;
+
+        const nightCell = nightBk
+          ? `<span class="inline-block px-2 py-0.5 rounded-md bg-indigo-50 text-indigo-700 border border-indigo-200 font-semibold">${escapeHtml(nightBk.caregiver_nickname || nightBk.caregiver_name)}</span>` +
+            (nightBk.last_edited_by_admin_name ? `<span class="block text-[9px] text-amber-600">แก้โดย: ${escapeHtml(nightBk.last_edited_by_admin_name)}</span>` : "")
+          : `<span class="text-emerald-600 text-[10px]">ว่าง</span>`;
+
+        return `
+          <tr class="hover:bg-slate-50">
+            <td class="px-2.5 py-2 font-medium text-slate-700 whitespace-nowrap">${escapeHtml(formatYmdToThaiShort(dStr))}</td>
+            <td class="px-2.5 py-2">${dayCell}</td>
+            <td class="px-2.5 py-2">${nightCell}</td>
+          </tr>
+        `;
+      }).join("");
+
+      tbody.innerHTML = rowsHtml || '<tr><td colspan="3" class="text-center py-4 text-slate-400">ไม่พบข้อมูลในช่วงเวลานี้</td></tr>';
+
+      const staffList = Object.keys(staffStats).map(function (k) { return staffStats[k]; })
+        .sort(function (a, b) { return (b.dayCount + b.nightCount) - (a.dayCount + a.nightCount); });
+
+      if (staffList.length === 0) {
+        totalsBody.innerHTML = '<tr><td colspan="5" class="text-center py-4 text-slate-400">ยังไม่มีพนักงานจองเวรในช่วงเวลานี้</td></tr>';
+        return;
+      }
+
+      let grandDay = 0, grandNight = 0, grandShifts = 0;
+      const totalsHtml = staffList.map(function (st) {
+        const totalShifts = st.dayCount + st.nightCount;
+        const totalDays = Object.keys(st.daysSet).length;
+        grandDay += st.dayCount;
+        grandNight += st.nightCount;
+        grandShifts += totalShifts;
+        return `
+          <tr>
+            <td class="px-2.5 py-2 font-semibold text-slate-800">${escapeHtml(st.nickname)} <span class="text-[10px] font-normal text-slate-400">(${escapeHtml(st.fullName)})</span></td>
+            <td class="px-2 py-2 text-center text-amber-700 font-medium">${st.dayCount}</td>
+            <td class="px-2 py-2 text-center text-indigo-700 font-medium">${st.nightCount}</td>
+            <td class="px-2 py-2 text-center font-bold text-emerald-700">${totalShifts} เวร</td>
+            <td class="px-2 py-2 text-center font-bold text-slate-800">${totalDays} วัน</td>
+          </tr>
+        `;
+      }).join("") + `
+        <tr class="bg-emerald-50/70 font-bold text-emerald-950">
+          <td class="px-2.5 py-2">รวมทั้งหมด (${staffList.length} คน)</td>
+          <td class="px-2 py-2 text-center">${grandDay}</td>
+          <td class="px-2 py-2 text-center">${grandNight}</td>
+          <td class="px-2 py-2 text-center">${grandShifts} เวร</td>
+          <td class="px-2 py-2 text-center">-</td>
+        </tr>
+      `;
+      totalsBody.innerHTML = totalsHtml;
     }
 
     /**
