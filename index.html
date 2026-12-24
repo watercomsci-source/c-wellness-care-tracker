@@ -1548,6 +1548,19 @@
                 <tbody id="admShiftStaffTotalsBody" class="divide-y divide-emerald-100 bg-white"></tbody>
               </table>
             </div>
+
+            <!-- ปุ่มส่งออกรายงานสรุปตารางเวรและยอดเวรเป็นไฟล์ PDF (แสดงเฉพาะ Admin เท่านั้น) -->
+            <div class="pt-2">
+              <button
+                type="button"
+                id="admShiftExportPdfBtn"
+                onclick="handleExportShiftSummaryPdf()"
+                class="w-full py-2.5 px-4 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold shadow-sm flex items-center justify-center space-x-1.5 transition"
+              >
+                <span>📄</span>
+                <span>ส่งออกรายงานสรุปตารางเวรเป็นไฟล์ PDF</span>
+              </button>
+            </div>
           </div>
         </div>
       </div>
@@ -5362,6 +5375,19 @@
       const staffList = Object.keys(staffStats).map(function (k) { return staffStats[k]; })
         .sort(function (a, b) { return (b.dayCount + b.nightCount) - (a.dayCount + a.nightCount); });
 
+      // เก็บข้อมูลสรุปล่าสุดไว้สำหรับส่งออกรายงาน PDF (เฉพาะ Admin)
+      const patients = (appState && appState.patients) || [];
+      const patObj = patients.find(function (p) { return p.patient_id === patId; });
+      window.__lastAdminShiftSummary = {
+        patientId: patId,
+        patientName: patObj ? patObj.full_name : patId,
+        startDate: startDate,
+        endDate: endDate,
+        dateList: dateList,
+        bMap: bMap,
+        staffList: staffList
+      };
+
       if (staffList.length === 0) {
         totalsBody.innerHTML = '<tr><td colspan="5" class="text-center py-4 text-slate-400">ยังไม่มีพนักงานจอง CF เวรในช่วงเวลานี้</td></tr>';
         return;
@@ -5393,6 +5419,213 @@
         </tr>
       `;
       totalsBody.innerHTML = totalsHtml;
+    }
+
+    function formatShiftPdfMonthYearHeader(startDate, endDate) {
+      if (!startDate) return "-";
+      const sp1 = startDate.split("-");
+      const sp2 = (endDate || startDate).split("-");
+      if (sp1.length !== 3 || sp2.length !== 3) return startDate + " - " + endDate;
+      const y1 = parseInt(sp1[0], 10) + 543;
+      const m1 = parseInt(sp1[1], 10) - 1;
+      const y2 = parseInt(sp2[0], 10) + 543;
+      const m2 = parseInt(sp2[1], 10) - 1;
+      if (y1 === y2 && m1 === m2) {
+        return `เดือน ${THAI_MONTH_NAMES[m1]} พ.ศ. ${y1}`;
+      }
+      return `เดือน ${THAI_MONTH_NAMES[m1]} พ.ศ. ${y1} – ${THAI_MONTH_NAMES[m2]} พ.ศ. ${y2}`;
+    }
+
+    function buildShiftSummaryPdfHtml(summary) {
+      const monthYearText = formatShiftPdfMonthYearHeader(summary.startDate, summary.endDate);
+      const rangeDetailText = `${formatYmdToThaiShort(summary.startDate)} ถึง ${formatYmdToThaiShort(summary.endDate)}`;
+      const printedAt = formatThaiDate(new Date().toISOString());
+
+      const dailyRowsHtml = summary.dateList.map(function (dStr, idx) {
+        const dayBk = summary.bMap[`${dStr}|DAY`] || null;
+        const nightBk = summary.bMap[`${dStr}|NIGHT`] || null;
+        const bg = idx % 2 === 0 ? "#ffffff" : "#f8fafc";
+
+        const dayText = dayBk
+          ? `<span style="color:#be123c; font-weight:bold;">${escapeHtml(dayBk.caregiver_nickname || dayBk.caregiver_name)}</span>`
+          : `<span style="color:#059669;">ว่าง</span>`;
+        const nightText = nightBk
+          ? `<span style="color:#3730a3; font-weight:bold;">${escapeHtml(nightBk.caregiver_nickname || nightBk.caregiver_name)}</span>`
+          : `<span style="color:#059669;">ว่าง</span>`;
+
+        const notes = [];
+        if (dayBk && dayBk.last_edited_by_admin_name) notes.push(`Day แก้โดย ${dayBk.last_edited_by_admin_name}`);
+        if (nightBk && nightBk.last_edited_by_admin_name) notes.push(`Night แก้โดย ${nightBk.last_edited_by_admin_name}`);
+
+        return `
+          <tr style="background:${bg};">
+            <td style="padding:5px 8px; border:1px solid #cbd5e1; text-align:center; white-space:nowrap; font-weight:600;">${escapeHtml(formatYmdToThaiShort(dStr))}</td>
+            <td style="padding:5px 8px; border:1px solid #cbd5e1; text-align:center;">${dayText}</td>
+            <td style="padding:5px 8px; border:1px solid #cbd5e1; text-align:center;">${nightText}</td>
+            <td style="padding:5px 8px; border:1px solid #cbd5e1; font-size:10px; color:#64748b;">${escapeHtml(notes.join(" | ") || "-")}</td>
+          </tr>
+        `;
+      }).join("");
+
+      let grandDay = 0, grandNight = 0, grandShifts = 0;
+      const staffRowsHtml = summary.staffList.length > 0
+        ? summary.staffList.map(function (st, idx) {
+            const totalShifts = st.dayCount + st.nightCount;
+            const totalDays = Object.keys(st.daysSet).length;
+            grandDay += st.dayCount;
+            grandNight += st.nightCount;
+            grandShifts += totalShifts;
+            return `
+              <tr>
+                <td style="padding:6px 8px; border:1px solid #a7f3d0; text-align:center;">${idx + 1}</td>
+                <td style="padding:6px 8px; border:1px solid #a7f3d0; font-weight:bold; color:#0f172a;">${escapeHtml(st.nickname)} <span style="font-weight:normal; color:#475569; font-size:11px;">(${escapeHtml(st.fullName)})</span></td>
+                <td style="padding:6px 8px; border:1px solid #a7f3d0; text-align:center; color:#b45309; font-weight:600;">${st.dayCount}</td>
+                <td style="padding:6px 8px; border:1px solid #a7f3d0; text-align:center; color:#3730a3; font-weight:600;">${st.nightCount}</td>
+                <td style="padding:6px 8px; border:1px solid #a7f3d0; text-align:center; color:#047857; font-weight:bold;">${totalShifts} เวร</td>
+                <td style="padding:6px 8px; border:1px solid #a7f3d0; text-align:center; font-weight:bold; color:#0f172a;">${totalDays} วัน</td>
+              </tr>
+            `;
+          }).join("") + `
+            <tr style="background:#ecfdf5; font-weight:bold; color:#064e3b;">
+              <td colspan="2" style="padding:7px 8px; border:1px solid #6ee7b7;">รวมทั้งหมด (${summary.staffList.length} คน)</td>
+              <td style="padding:7px 8px; border:1px solid #6ee7b7; text-align:center;">${grandDay}</td>
+              <td style="padding:7px 8px; border:1px solid #6ee7b7; text-align:center;">${grandNight}</td>
+              <td style="padding:7px 8px; border:1px solid #6ee7b7; text-align:center;">${grandShifts} เวร</td>
+              <td style="padding:7px 8px; border:1px solid #6ee7b7; text-align:center;">-</td>
+            </tr>
+          `
+        : `<tr><td colspan="6" style="padding:10px; border:1px solid #a7f3d0; text-align:center; color:#64748b;">ยังไม่มีข้อมูลการจองเวรในช่วงเวลานี้</td></tr>`;
+
+      const innerBodyHtml = `
+        <div style="font-family:'Prompt', 'Sarabun', sans-serif; color:#0f172a; max-width:760px; margin:0 auto;">
+          <!-- หัวกระดาษ สรุปตารางเวร -->
+          <div style="border-bottom:3px solid #059669; padding-bottom:10px; margin-bottom:14px; text-align:center;">
+            <div style="font-size:11px; color:#059669; font-weight:bold; letter-spacing:0.5px;">C WELLNESS CARE TRACKER</div>
+            <h1 style="margin:4px 0 4px 0; font-size:20px; font-weight:bold; color:#0f172a;">สรุปตารางเวร</h1>
+            <div style="font-size:14px; font-weight:bold; color:#065f46;">คนไข้: ${escapeHtml(summary.patientName)}</div>
+            <div style="font-size:13px; font-weight:600; color:#334155; margin-top:2px;">${escapeHtml(monthYearText)}</div>
+            <div style="font-size:11px; color:#64748b; margin-top:3px;">ช่วงวันที่: ${escapeHtml(rangeDetailText)} &nbsp;|&nbsp; พิมพ์เมื่อ: ${escapeHtml(printedAt)}</div>
+          </div>
+
+          <!-- ตารางที่ 1: แสดงเป็นวันที่เหมือนช่วงสรุปตารางเวร -->
+          <div style="margin-bottom:16px;">
+            <div style="font-size:13px; font-weight:bold; color:#0f172a; margin-bottom:6px;">1. ตารางเวรรายวัน (${escapeHtml(rangeDetailText)})</div>
+            <table style="width:100%; border-collapse:collapse; font-size:11.5px;">
+              <thead>
+                <tr style="background:#059669; color:#ffffff;">
+                  <th style="padding:6px 8px; border:1px solid #047857; width:95px; text-align:center;">วันที่</th>
+                  <th style="padding:6px 8px; border:1px solid #047857; text-align:center;">เวร Day (ชื่อเล่น)</th>
+                  <th style="padding:6px 8px; border:1px solid #047857; text-align:center;">เวร Night (ชื่อเล่น)</th>
+                  <th style="padding:6px 8px; border:1px solid #047857; text-align:left;">หมายเหตุ</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${dailyRowsHtml}
+              </tbody>
+            </table>
+          </div>
+
+          <!-- ตารางที่ 2: ต่อท้ายด้วยสรุปยอดเวรและจำนวนวันของพนักงานแต่ละคน -->
+          <div style="page-break-inside:avoid;">
+            <div style="font-size:13px; font-weight:bold; color:#065f46; margin-bottom:6px;">2. สรุปยอดเวรและจำนวนวันของพนักงานแต่ละคน</div>
+            <table style="width:100%; border-collapse:collapse; font-size:11.5px;">
+              <thead>
+                <tr style="background:#d1fae5; color:#064e3b;">
+                  <th style="padding:6px 8px; border:1px solid #6ee7b7; width:45px; text-align:center;">ลำดับ</th>
+                  <th style="padding:6px 8px; border:1px solid #6ee7b7; text-align:left;">ชื่อเล่น (ชื่อ-นามสกุล)</th>
+                  <th style="padding:6px 8px; border:1px solid #6ee7b7; width:65px; text-align:center;">เวร Day</th>
+                  <th style="padding:6px 8px; border:1px solid #6ee7b7; width:70px; text-align:center;">เวร Night</th>
+                  <th style="padding:6px 8px; border:1px solid #6ee7b7; width:80px; text-align:center;">รวมเวร</th>
+                  <th style="padding:6px 8px; border:1px solid #6ee7b7; width:75px; text-align:center;">รวมวัน</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${staffRowsHtml}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      `;
+
+      const fullHtmlDoc = `<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <title>สรุปตารางเวร - ${escapeHtml(summary.patientName)}</title>
+  <style>
+    @page { size: A4 portrait; margin: 12mm; }
+    body { font-family: 'Sarabun', 'Prompt', sans-serif; margin: 0; padding: 0; color: #0f172a; }
+    table { border-collapse: collapse; }
+  </style>
+</head>
+<body>${innerBodyHtml}</body>
+</html>`;
+
+      return { innerBodyHtml: innerBodyHtml, fullHtmlDoc: fullHtmlDoc, monthYearText: monthYearText };
+    }
+
+    async function handleExportShiftSummaryPdf() {
+      hideGlobalAlert();
+      if (!appState || !appState.user || String(appState.user.role || "").trim().toUpperCase() !== "ADMIN") {
+        showGlobalAlert("เฉพาะผู้ดูแลระบบ (Admin) เท่านั้นที่สามารถส่งออกรายงานสรุปตารางเวรได้", "error");
+        return;
+      }
+
+      renderAdminShiftSummary();
+      const summary = window.__lastAdminShiftSummary;
+      if (!summary || !summary.dateList || summary.dateList.length === 0) {
+        showGlobalAlert("กรุณาเลือกคนไข้และช่วงวันที่สรุปตารางเวรให้ครบถ้วนก่อนส่งออก PDF", "error");
+        return;
+      }
+
+      const built = buildShiftSummaryPdfHtml(summary);
+      const modal = document.getElementById("pdfReportModal");
+      const previewContainer = document.getElementById("pdfPreviewContainer");
+      const statusText = document.getElementById("pdfModalStatusText");
+      const btnDownload = document.getElementById("btnDownloadPdfFile");
+      const btnDrive = document.getElementById("btnOpenDrivePdf");
+
+      previewContainer.innerHTML = built.innerBodyHtml;
+      statusText.textContent = "⏳ กำลังสร้างไฟล์สรุปตารางเวร (.PDF)...";
+      btnDownload.classList.add("hidden");
+      btnDrive.classList.add("hidden");
+      modal.classList.remove("hidden");
+
+      const fileName = `สรุปตารางเวร_${summary.patientName}_${summary.startDate}_ถึง_${summary.endDate}`;
+
+      try {
+        const res = await postToGas({
+          action: "generatePdfReport",
+          html_content: built.fullHtmlDoc,
+          file_name: fileName
+        });
+
+        if (res && res.status === "success" && res.pdfBase64) {
+          const dataUri = "data:application/pdf;base64," + res.pdfBase64;
+          btnDownload.href = dataUri;
+          btnDownload.download = res.fileName || (fileName + ".pdf");
+          btnDownload.classList.remove("hidden");
+
+          if (res.pdfUrl) {
+            btnDrive.href = res.pdfUrl;
+            btnDrive.classList.remove("hidden");
+          }
+
+          statusText.textContent = "✅ สร้างไฟล์ PDF สรุปตารางเวรเรียบร้อยแล้ว!";
+
+          const autoLink = document.createElement("a");
+          autoLink.href = dataUri;
+          autoLink.download = res.fileName || (fileName + ".pdf");
+          document.body.appendChild(autoLink);
+          autoLink.click();
+          document.body.removeChild(autoLink);
+        } else {
+          statusText.textContent = "พร้อมพิมพ์รายงาน PDF (กดปุ่ม 🖨️ พิมพ์ ด้านขวาบน)";
+        }
+      } catch (err) {
+        console.warn("Shift PDF Generate Warning:", err);
+        statusText.textContent = "พร้อมพิมพ์รายงาน PDF (กดปุ่ม 🖨️ พิมพ์ ด้านขวาบน)";
+      }
     }
 
     /**
