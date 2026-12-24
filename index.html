@@ -977,12 +977,12 @@
         <div id="cgHistoryTimeline" class="space-y-3"></div>
       </div>
 
-      <!-- แท็บย่อย 3.3: ระบบจองเวรด้วยตนเองสำหรับพนักงาน (CAREGIVER SHIFT BOOKING) -->
+      <!-- แท็บย่อย 3.3: ระบบจองเวรสำหรับพนักงาน (CAREGIVER SHIFT BOOKING) -->
       <div id="cgSectionShifts" class="hidden space-y-4">
         <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-100 space-y-3">
           <div class="flex items-center justify-between">
             <div>
-              <h2 class="text-sm font-semibold text-slate-800">📅 จองเวรเฝ้าไข้ด้วยตนเอง</h2>
+              <h2 class="text-sm font-semibold text-slate-800">📅 จองเวรเฝ้าไข้</h2>
               <p class="text-[11px] text-slate-400">เลือกคนไข้และกดวันที่ว่างสีเขียวในปฏิทินเพื่อจองเวร</p>
             </div>
             <button type="button" onclick="refreshUserContext()" class="text-xs px-2.5 py-1.5 rounded-xl bg-emerald-50 text-emerald-700 font-medium">
@@ -2179,6 +2179,9 @@
 
     function saveCachedDashboardState(userId, state) {
       if (!userId || !state || state.status !== "success") return;
+      if (state.dataVersion) {
+        lastKnownDataVersion = String(state.dataVersion);
+      }
       try {
         localStorage.setItem("cwellness_cache_" + userId, JSON.stringify({
           ts: Date.now(),
@@ -4522,7 +4525,7 @@
 
     /**
      * ========================================================================
-     * 7.8 ระบบจองเวรพนักงานด้วยตนเอง & จัดการตารางเวรสำหรับ Admin
+     * 7.8 ระบบจองเวรพนักงาน & จัดการตารางเวรสำหรับ Admin
      * ========================================================================
      */
     const THAI_MONTH_NAMES = [
@@ -6062,6 +6065,176 @@
       const res = await fetch(url, { method: "GET", cache: "no-store" });
       return await res.json();
     }
+
+    /**
+     * ========================================================================
+     * 9.1 ระบบรีเฟรชอัตโนมัติแบบเรียลไทม์ (Real-Time Auto-Sync)
+     * ตรวจจับการเปลี่ยนแปลงจากทุกส่วนของระบบทุก 5 วินาที และรีเฟรชหน้าจอให้ทันที
+     * ========================================================================
+     */
+    let lastKnownDataVersion = "";
+    let isRealtimeSyncRunning = false;
+    let realtimeBadgeResetTimer = null;
+
+    async function fetchDataVersionFromGas() {
+      if (typeof google !== "undefined" && google.script && google.script.run) {
+        return await new Promise(function (resolve, reject) {
+          google.script.run
+            .withSuccessHandler(resolve)
+            .withFailureHandler(reject)
+            .clientGetDataVersion();
+        });
+      }
+      const url = `${GAS_WEB_APP_URL}?action=getDataVersion&_t=${Date.now()}`;
+      const res = await fetch(url, { method: "GET", cache: "no-store" });
+      return await res.json();
+    }
+
+    function isAnyBlockingModalOpen() {
+      const ids = ["savingLoadingModal", "cgShiftConfirmModal", "admShiftEditModal", "pdfReportModal"];
+      return ids.some(function (id) {
+        const el = document.getElementById(id);
+        return el && !el.classList.contains("hidden");
+      });
+    }
+
+    function flashRealtimeUpdatedIndicator(userFullName) {
+      const subtitleEl = document.getElementById("headerSubtitle");
+      if (!subtitleEl) return;
+      subtitleEl.textContent = "🟢 อัปเดตข้อมูลล่าสุดแบบเรียลไทม์แล้ว";
+      if (realtimeBadgeResetTimer) clearTimeout(realtimeBadgeResetTimer);
+      realtimeBadgeResetTimer = setTimeout(function () {
+        if (subtitleEl && userFullName) {
+          subtitleEl.textContent = userFullName;
+        }
+      }, 2500);
+    }
+
+    function applyRealtimeStateUpdate(newState) {
+      if (!newState || newState.status !== "success") return;
+
+      const prevAuth = appState ? appState.authState : "";
+      const prevRole = (appState && appState.user && appState.user.role) || "";
+      const newAuth = newState.authState || "";
+      const newRole = (newState.user && newState.user.role) || "";
+
+      appState = newState;
+      if (newState.dataVersion) {
+        lastKnownDataVersion = String(newState.dataVersion);
+      }
+      if (newAuth === "ACTIVE" && lineProfile.userId) {
+        saveCachedDashboardState(lineProfile.userId, newState);
+      }
+
+      // หากสถานะสิทธิ์หรือบทบาทเปลี่ยน (เช่น แอดมินเพิ่งอนุมัติ PENDING -> ACTIVE) ให้เปลี่ยนหน้าทันที
+      if (prevAuth !== newAuth || prevRole !== newRole) {
+        routeViewByAuthState(newState);
+        return;
+      }
+
+      if (newAuth !== "ACTIVE") return;
+
+      const viewAdminEl = document.getElementById("viewAdmin");
+      const viewCaregiverEl = document.getElementById("viewCaregiver");
+      const viewRelativeEl = document.getElementById("viewRelative");
+
+      // 1) กรณีเปิดหน้า Admin ค้างไว้
+      if (viewAdminEl && !viewAdminEl.classList.contains("hidden")) {
+        adminTabDirty = { users: true, access: true, patients: true, reports: true, shifts: true };
+        adminCaregiverViewDirty = true;
+
+        if (currentAdminTab === "shifts") {
+          renderAdminShiftConfigList();
+          renderAdminShiftCalendar();
+          renderAdminShiftSummary();
+          adminTabDirty.shifts = false;
+        } else if (currentAdminTab === "reports") {
+          const prevFilter = (document.getElementById("admReportFilterPatient") || {}).value || "ALL";
+          renderAdminReportsSection(newState.patients || [], newState.reports || []);
+          const selEl = document.getElementById("admReportFilterPatient");
+          if (selEl && prevFilter) {
+            selEl.value = prevFilter;
+            renderAdminReports();
+          }
+          adminTabDirty.reports = false;
+        } else if (currentAdminTab === "patients") {
+          renderAdminPatientsList(newState.patients || []);
+          adminTabDirty.patients = false;
+        } else if (currentAdminTab === "access") {
+          renderAdminAccessSection(newState.patients || [], newState.users || [], newState.relativeAccess || []);
+          adminTabDirty.access = false;
+        } else if (currentAdminTab === "users") {
+          // หลีกเลี่ยงการรีเซ็ตถ้าแอดมินกำลังกดเปลี่ยน dropdown ค้างไว้ยังไม่ได้กดบันทึก
+          const hasUnsavedUserChanges = Boolean(document.querySelector('#adminUsersList button[id^="saveUserBtn_"]:not([disabled])'));
+          if (!hasUnsavedUserChanges) {
+            renderAdminUsersList(newState.users || []);
+            adminTabDirty.users = false;
+          }
+        }
+      }
+      // 2) กรณีเปิดหน้า Caregiver ค้างไว้
+      else if (viewCaregiverEl && !viewCaregiverEl.classList.contains("hidden")) {
+        caregiverHistoryDirty = true;
+        caregiverShiftsDirty = true;
+
+        if (currentCaregiverTab === "shifts") {
+          renderCaregiverShiftsSection();
+          caregiverShiftsDirty = false;
+        } else if (currentCaregiverTab === "history") {
+          renderCaregiverHistory();
+          caregiverHistoryDirty = false;
+        }
+        // หากอยู่หน้าฟอร์มบันทึกอาการ จะไม่ล้างข้อความที่กำลังพิมพ์
+      }
+      // 3) กรณีเปิดหน้า Relative (ญาติคนไข้) ค้างไว้
+      else if (viewRelativeEl && !viewRelativeEl.classList.contains("hidden")) {
+        populateRelativeView(newState);
+      }
+
+      flashRealtimeUpdatedIndicator(newState.user && newState.user.full_name);
+    }
+
+    async function checkAndSyncRealtime() {
+      if (isRealtimeSyncRunning) return;
+      if (document.visibilityState !== "visible") return;
+      if (!lineProfile || !lineProfile.userId) return;
+      if (!appState || appState.authState === "UNREGISTERED") return;
+      if (isAnyBlockingModalOpen()) return;
+
+      isRealtimeSyncRunning = true;
+      try {
+        const verRes = await fetchDataVersionFromGas();
+        if (!verRes || verRes.status !== "success" || !verRes.version) return;
+
+        const serverVer = String(verRes.version);
+        if (!lastKnownDataVersion) {
+          lastKnownDataVersion = serverVer;
+          return;
+        }
+
+        if (serverVer !== lastKnownDataVersion) {
+          const freshState = await fetchContextFromGas(lineProfile.userId);
+          if (freshState && freshState.status === "success") {
+            applyRealtimeStateUpdate(freshState);
+          }
+        }
+      } catch (err) {
+        // ซ่อน error เบื้องหลังเพื่อไม่ให้รบกวนการใช้งาน
+      } finally {
+        isRealtimeSyncRunning = false;
+      }
+    }
+
+    // เริ่มระบบตรวจจับอัปเดตอัตโนมัติทุก 5 วินาที และทันทีที่กลับมาเปิดหน้าจอ
+    setInterval(checkAndSyncRealtime, 5000);
+    document.addEventListener("visibilitychange", function () {
+      if (document.visibilityState === "visible") {
+        checkAndSyncRealtime();
+      }
+    });
+    window.addEventListener("focus", function () {
+      checkAndSyncRealtime();
+    });
 
     async function postToGas(payloadObj) {
       if (typeof google !== "undefined" && google.script && google.script.run) {
