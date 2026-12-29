@@ -1074,54 +1074,126 @@
 
         <div id="relativePatientTabs" class="flex gap-2 overflow-x-auto no-scrollbar pb-1"></div>
         <div id="relativePatientProfileCard" class="bg-slate-50 rounded-xl p-3.5 border border-slate-100 text-xs space-y-1.5"></div>
+      </div>
 
-        <!-- ตัวกรองช่วงเวลา วันเริ่มต้น - วันสิ้นสุด สำหรับญาติ -->
-        <div class="grid grid-cols-2 gap-2 pt-2 border-t border-slate-100">
-          <div>
-            <label class="block text-[11px] text-slate-500 mb-0.5">วันเริ่มต้น</label>
-            <input
-              type="date"
-              id="relReportStartDate"
-              onchange="renderRelativeTimelineByFilter()"
-              class="w-full rounded-xl border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs focus:outline-none"
-            />
+      <!-- แถบสลับหน้าย่อยสำหรับญาติ: ไทม์ไลน์รายงานอาการ / ตารางเวรผู้ดูแล -->
+      <div class="grid grid-cols-2 gap-1 bg-slate-200/80 p-1 rounded-xl">
+        <button
+          type="button"
+          id="relTabBtnTimeline"
+          onclick="switchRelativeTab('timeline')"
+          class="py-2 text-xs font-semibold rounded-lg bg-white text-emerald-700 shadow-sm transition"
+        >
+          📋 ไทม์ไลน์รายงานอาการ
+        </button>
+        <button
+          type="button"
+          id="relTabBtnShifts"
+          onclick="switchRelativeTab('shifts')"
+          class="py-2 text-xs font-semibold rounded-lg text-slate-600 hover:text-slate-800 transition"
+        >
+          📅 ตารางเวรผู้ดูแล
+        </button>
+      </div>
+
+      <!-- แท็บญาติ 1: ตัวกรองและไทม์ไลน์รายงานอาการ -->
+      <div id="relSectionTimeline" class="space-y-4">
+        <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-100 space-y-3">
+          <!-- ตัวกรองช่วงเวลา วันเริ่มต้น - วันสิ้นสุด สำหรับญาติ -->
+          <div class="grid grid-cols-2 gap-2">
+            <div>
+              <label class="block text-[11px] text-slate-500 mb-0.5">วันเริ่มต้น</label>
+              <input
+                type="date"
+                id="relReportStartDate"
+                onchange="renderRelativeTimelineByFilter()"
+                class="w-full rounded-xl border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs focus:outline-none"
+              />
+            </div>
+            <div>
+              <label class="block text-[11px] text-slate-500 mb-0.5">วันสิ้นสุด</label>
+              <input
+                type="date"
+                id="relReportEndDate"
+                onchange="renderRelativeTimelineByFilter()"
+                class="w-full rounded-xl border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs focus:outline-none"
+              />
+            </div>
           </div>
-          <div>
-            <label class="block text-[11px] text-slate-500 mb-0.5">วันสิ้นสุด</label>
-            <input
-              type="date"
-              id="relReportEndDate"
-              onchange="renderRelativeTimelineByFilter()"
-              class="w-full rounded-xl border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs focus:outline-none"
-            />
+
+          <div class="flex items-center justify-between gap-2">
+            <button
+              type="button"
+              onclick="clearDateFilter('relative')"
+              class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 text-xs font-medium whitespace-nowrap transition"
+            >
+              ล้างวันที่
+            </button>
+            <button
+              type="button"
+              onclick="handleExportPdf('relative')"
+              class="flex-1 py-2 px-3 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold shadow-sm flex items-center justify-center space-x-1.5 transition"
+            >
+              <span>📄</span>
+              <span>ส่งรายงานเป็นไฟล์ PDF</span>
+            </button>
           </div>
         </div>
 
-        <div class="flex items-center justify-between gap-2">
-          <button
-            type="button"
-            onclick="clearDateFilter('relative')"
-            class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 text-xs font-medium whitespace-nowrap transition"
-          >
-            ล้างวันที่
-          </button>
-          <button
-            type="button"
-            onclick="handleExportPdf('relative')"
-            class="flex-1 py-2 px-3 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold shadow-sm flex items-center justify-center space-x-1.5 transition"
-          >
-            <span>📄</span>
-            <span>ส่งรายงานเป็นไฟล์ PDF</span>
-          </button>
+        <!-- ไทม์ไลน์ประวัติรายงานอาการของคนไข้ -->
+        <div class="space-y-2">
+          <h3 class="text-xs font-semibold text-slate-500 uppercase tracking-wider px-1">
+            ไทม์ไลน์รายงานอาการประจำวัน
+          </h3>
+          <div id="relativeTimelineContainer" class="space-y-3"></div>
         </div>
       </div>
 
-      <!-- ไทม์ไลน์ประวัติรายงานอาการของคนไข้ -->
-      <div class="space-y-2">
-        <h3 class="text-xs font-semibold text-slate-500 uppercase tracking-wider px-1">
-          ไทม์ไลน์รายงานอาการประจำวัน
-        </h3>
-        <div id="relativeTimelineContainer" class="space-y-3"></div>
+      <!-- แท็บญาติ 2: ตารางเวรผู้ดูแลของคนไข้ที่ผูกสิทธิ์ไว้เท่านั้น (Read-Only) -->
+      <div id="relSectionShifts" class="hidden space-y-4">
+        <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-100 space-y-3">
+          <div>
+            <h3 class="text-sm font-semibold text-slate-800">📅 ตารางเวรผู้ดูแลคนไข้</h3>
+            <p class="text-[11px] text-slate-400">แสดงเฉพาะตารางเวรของคนไข้ที่ผูกสิทธิ์กับบัญชีของคุณเท่านั้น</p>
+          </div>
+
+          <!-- ตัวเลือกเดือนปฏิทินสำหรับญาติ -->
+          <div class="flex items-center justify-between bg-slate-50 rounded-xl px-3 py-2 border border-slate-200">
+            <button type="button" onclick="changeShiftCalendarMonth('relative', -1)" class="px-2.5 py-1 rounded-lg bg-white border border-slate-200 text-xs font-bold text-slate-700 hover:bg-slate-100">◀</button>
+            <span id="relShiftMonthLabel" class="text-xs font-bold text-slate-800">-</span>
+            <button type="button" onclick="changeShiftCalendarMonth('relative', 1)" class="px-2.5 py-1 rounded-lg bg-white border border-slate-200 text-xs font-bold text-slate-700 hover:bg-slate-100">▶</button>
+          </div>
+
+          <div class="flex flex-wrap items-center justify-between gap-2 text-[10px] text-slate-600 px-1">
+            <div class="flex items-center gap-2.5">
+              <span class="inline-flex items-center gap-1"><span class="w-3 h-3 rounded bg-rose-500 inline-block"></span> มีผู้ดูแลลงเวรแล้ว</span>
+              <span class="inline-flex items-center gap-1"><span class="w-3 h-3 rounded bg-emerald-500 inline-block"></span> ว่าง</span>
+            </div>
+            <span class="font-semibold text-slate-500">ครึ่งบน = Day | ครึ่งล่าง = Night</span>
+          </div>
+
+          <div class="grid grid-cols-7 gap-1 text-center text-[10px] font-bold text-slate-500 pb-0.5">
+            <div class="text-rose-500">อา</div><div>จ</div><div>อ</div><div>พ</div><div>พฤ</div><div>ศ</div><div class="text-sky-600">ส</div>
+          </div>
+          <div id="relShiftCalendarGrid" class="grid grid-cols-7 gap-1"></div>
+        </div>
+
+        <!-- ตารางรายวันสรุปชื่อผู้ดูแลของเดือนที่ดู -->
+        <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-100 space-y-2.5">
+          <h3 class="text-xs font-bold text-slate-800">📋 รายการผู้ดูแลประจำวัน (เดือนที่เลือก)</h3>
+          <div class="overflow-x-auto rounded-xl border border-slate-200">
+            <table class="w-full text-[11px] text-left border-collapse">
+              <thead class="bg-slate-100 text-slate-700 font-semibold">
+                <tr>
+                  <th class="px-2.5 py-2 border-b border-slate-200 whitespace-nowrap">วันที่</th>
+                  <th class="px-2.5 py-2 border-b border-slate-200">☀️ เวร Day (ผู้ดูแล)</th>
+                  <th class="px-2.5 py-2 border-b border-slate-200">🌙 เวร Night (ผู้ดูแล)</th>
+                </tr>
+              </thead>
+              <tbody id="relShiftTableBody" class="divide-y divide-slate-100 bg-white"></tbody>
+            </table>
+          </div>
+        </div>
       </div>
     </section>
 
@@ -3544,6 +3616,86 @@
       }
 
       renderRelativeTimelineByFilter();
+      if (currentRelativeTab === "shifts") {
+        renderRelativeShiftSchedule();
+      }
+    }
+
+    let currentRelativeTab = "timeline";
+
+    function switchRelativeTab(tab) {
+      currentRelativeTab = tab;
+      const tlSec = document.getElementById("relSectionTimeline");
+      const shSec = document.getElementById("relSectionShifts");
+      const btnTl = document.getElementById("relTabBtnTimeline");
+      const btnSh = document.getElementById("relTabBtnShifts");
+
+      if (tab === "shifts") {
+        tlSec.classList.add("hidden");
+        shSec.classList.remove("hidden");
+        btnSh.className = "py-2 text-xs font-semibold rounded-lg bg-white text-emerald-700 shadow-sm transition";
+        btnTl.className = "py-2 text-xs font-semibold rounded-lg text-slate-600 hover:text-slate-800 transition";
+        renderRelativeShiftSchedule();
+      } else {
+        shSec.classList.add("hidden");
+        tlSec.classList.remove("hidden");
+        btnTl.className = "py-2 text-xs font-semibold rounded-lg bg-white text-emerald-700 shadow-sm transition";
+        btnSh.className = "py-2 text-xs font-semibold rounded-lg text-slate-600 hover:text-slate-800 transition";
+      }
+    }
+
+    function renderRelativeShiftSchedule() {
+      const grid = document.getElementById("relShiftCalendarGrid");
+      const label = document.getElementById("relShiftMonthLabel");
+      const tbody = document.getElementById("relShiftTableBody");
+      if (!grid || !label || !tbody) return;
+
+      const st = shiftCalState.relative;
+      label.textContent = formatThaiMonthYear(st.year, st.month);
+
+      const patId = selectedRelativePatientId;
+      const patients = (appState && appState.patients) || [];
+      const isAllowed = patId && patients.some(function (p) { return p.patient_id === patId; });
+
+      if (!isAllowed) {
+        grid.innerHTML = '<div class="col-span-7 py-6 text-center text-xs text-slate-400 bg-slate-50 rounded-xl">ยังไม่มีรายชื่อคนไข้ที่ผูกสิทธิ์ไว้</div>';
+        tbody.innerHTML = '<tr><td colspan="3" class="text-center py-4 text-slate-400">ยังไม่มีข้อมูลตารางเวร</td></tr>';
+        return;
+      }
+
+      const cfg = getShiftConfigByPatientId(patId);
+      renderSplitCalendarGrid(grid, patId, st.year, st.month, "relative", cfg);
+
+      // แสดงตารางสรุปรายวันเฉพาะวันที่มีผู้ดูแลลงเวรในเดือนที่ดู
+      const daysInMonth = new Date(st.year, st.month + 1, 0).getDate();
+      const bMap = getShiftBookingsMap(patId);
+      const rows = [];
+
+      for (let day = 1; day <= daysInMonth; day++) {
+        const dStr = `${st.year}-${pad2(st.month + 1)}-${pad2(day)}`;
+        const dayBk = bMap[`${dStr}|DAY`] || null;
+        const nightBk = bMap[`${dStr}|NIGHT`] || null;
+        if (!dayBk && !nightBk) continue;
+
+        const dayCell = dayBk
+          ? `<span class="inline-block px-2 py-0.5 rounded-md bg-rose-50 text-rose-700 border border-rose-200 font-semibold">${escapeHtml(dayBk.caregiver_nickname || dayBk.caregiver_name)}</span>`
+          : `<span class="text-slate-400 text-[10px]">-</span>`;
+        const nightCell = nightBk
+          ? `<span class="inline-block px-2 py-0.5 rounded-md bg-indigo-50 text-indigo-700 border border-indigo-200 font-semibold">${escapeHtml(nightBk.caregiver_nickname || nightBk.caregiver_name)}</span>`
+          : `<span class="text-slate-400 text-[10px]">-</span>`;
+
+        rows.push(`
+          <tr class="hover:bg-slate-50">
+            <td class="px-2.5 py-2 font-medium text-slate-700 whitespace-nowrap">${escapeHtml(formatYmdToThaiShort(dStr))}</td>
+            <td class="px-2.5 py-2">${dayCell}</td>
+            <td class="px-2.5 py-2">${nightCell}</td>
+          </tr>
+        `);
+      }
+
+      tbody.innerHTML = rows.length > 0
+        ? rows.join("")
+        : '<tr><td colspan="3" class="text-center py-4 text-slate-400">ยังไม่มีตารางเวรผู้ดูแลในเดือนนี้</td></tr>';
     }
 
     function renderRelativeTimelineByFilter() {
@@ -4549,7 +4701,8 @@
     const nowInitDate = new Date();
     const shiftCalState = {
       caregiver: { year: nowInitDate.getFullYear(), month: nowInitDate.getMonth() },
-      admin: { year: nowInitDate.getFullYear(), month: nowInitDate.getMonth() }
+      admin: { year: nowInitDate.getFullYear(), month: nowInitDate.getMonth() },
+      relative: { year: nowInitDate.getFullYear(), month: nowInitDate.getMonth() }
     };
 
     let pendingCaregiverShiftBooking = null;
@@ -4616,6 +4769,8 @@
       if (mode === "caregiver") {
         renderCaregiverShiftCalendar();
         renderCaregiverMyShiftsSummary();
+      } else if (mode === "relative") {
+        renderRelativeShiftSchedule();
       } else {
         renderAdminShiftCalendar();
       }
@@ -4769,6 +4924,10 @@
         dayBtn.onclick = function () {
           if (mode === "admin") {
             openAdminShiftEditModal(patientId, dateStr, "DAY");
+          } else if (mode === "relative") {
+            if (dayBk) {
+              showGlobalAlert(`☀️ เวร Day วันที่ ${formatYmdToThaiShort(dateStr)}: ผู้ดูแล ${dayBk.caregiver_nickname || dayBk.caregiver_name}`, "success");
+            }
           } else {
             handleCaregiverClickShiftSlot(patientId, dateStr, "DAY", inOpenRange, isFullDayOnly, dayBk, nightBk);
           }
@@ -4793,6 +4952,10 @@
         nightBtn.onclick = function () {
           if (mode === "admin") {
             openAdminShiftEditModal(patientId, dateStr, "NIGHT");
+          } else if (mode === "relative") {
+            if (nightBk) {
+              showGlobalAlert(`🌙 เวร Night วันที่ ${formatYmdToThaiShort(dateStr)}: ผู้ดูแล ${nightBk.caregiver_nickname || nightBk.caregiver_name}`, "success");
+            }
           } else {
             handleCaregiverClickShiftSlot(patientId, dateStr, "NIGHT", inOpenRange, isFullDayOnly, dayBk, nightBk);
           }
