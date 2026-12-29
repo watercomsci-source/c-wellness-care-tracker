@@ -516,7 +516,7 @@
     <!-- =================================================================== -->
     <section id="viewCaregiver" class="hidden space-y-4">
       <!-- ปุ่มสลับหน้าย่อยของ Caregiver -->
-      <div class="grid grid-cols-3 gap-1 bg-slate-200/80 p-1 rounded-xl">
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-1 bg-slate-200/80 p-1 rounded-xl">
         <button
           type="button"
           id="cgTabBtnForm"
@@ -524,6 +524,14 @@
           class="py-2 text-xs font-semibold rounded-lg bg-white text-emerald-700 shadow-sm transition"
         >
           📝 บันทึกอาการ
+        </button>
+        <button
+          type="button"
+          id="cgTabBtnMeds"
+          onclick="switchCaregiverTab('meds')"
+          class="py-2 text-xs font-semibold rounded-lg text-slate-600 hover:text-slate-800 transition"
+        >
+          💊 บริหารยา
         </button>
         <button
           type="button"
@@ -1050,6 +1058,75 @@
           <div id="cgMyShiftsList" class="space-y-2"></div>
         </div>
       </div>
+
+      <!-- แท็บย่อย 3.4: ระบบบริหารยาสำหรับพนักงาน (CAREGIVER MEDICATION LOG) -->
+      <div id="cgSectionMeds" class="hidden space-y-4">
+        <form onsubmit="handleCaregiverAddMedLog(event)" class="bg-white rounded-2xl p-4 shadow-sm border border-slate-100 space-y-3">
+          <div class="flex items-center justify-between">
+            <div>
+              <h2 class="text-sm font-semibold text-slate-800">💊 บันทึกรายการให้ยาผู้ป่วย</h2>
+              <p class="text-[11px] text-slate-400">เลือกรายการยาและเวลาที่ให้ตามแผนการรักษา</p>
+            </div>
+            <button type="button" onclick="refreshUserContext()" class="text-xs px-2.5 py-1.5 rounded-xl bg-emerald-50 text-emerald-700 font-medium">
+              🔄 รีเฟรช
+            </button>
+          </div>
+
+          <div>
+            <label class="block text-xs font-medium text-slate-700 mb-1">เลือกผู้ป่วย <span class="text-rose-500">*</span></label>
+            <select id="cgMedPatientSelect" required onchange="handleCaregiverMedPatientChange()" class="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-medium">
+              <option value="">-- เลือกรายชื่อผู้ป่วย --</option>
+            </select>
+          </div>
+
+          <div>
+            <label class="block text-xs font-medium text-slate-700 mb-1">เลือกรายการยา <span class="text-rose-500">*</span></label>
+            <select id="cgMedSelect" required onchange="handleCaregiverMedSelectChange()" class="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-medium">
+              <option value="">-- กรุณาเลือกผู้ป่วยก่อน --</option>
+            </select>
+          </div>
+
+          <!-- การ์ดแสดงรายละเอียดขนาดและวิธีใช้ของยาที่เลือก -->
+          <div id="cgSelectedMedInfo" class="hidden bg-pink-50/70 border border-pink-200 rounded-xl p-3 text-xs space-y-1"></div>
+
+          <div class="grid grid-cols-2 gap-2">
+            <div>
+              <label class="block text-xs font-medium text-slate-700 mb-1">วันที่ให้ยา <span class="text-rose-500">*</span></label>
+              <input type="date" id="cgMedDate" required class="w-full rounded-xl border border-slate-200 bg-slate-50 px-2.5 py-2 text-xs" />
+            </div>
+            <div>
+              <label class="block text-xs font-medium text-slate-700 mb-1">เวลาที่ให้ <span class="text-rose-500">*</span></label>
+              <input type="time" id="cgMedTime" required class="w-full rounded-xl border border-slate-200 bg-slate-50 px-2.5 py-2 text-xs" />
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-xs font-medium text-slate-700 mb-1">อาการผู้ป่วย (ถ้ามี) <span class="text-[10px] text-slate-400 font-normal">ไม่บังคับกรอก</span></label>
+            <textarea id="cgMedSymptom" rows="2" placeholder="ระบุอาการหลังรับยาหรือข้อสังเกตเพิ่มเติม (ถ้ามี)..." class="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs focus:bg-white focus:border-emerald-500 focus:outline-none"></textarea>
+          </div>
+
+          <div class="bg-slate-50 rounded-xl px-3 py-2 border border-slate-200 flex items-center justify-between text-xs">
+            <span class="text-slate-500">👩‍⚕️ ผู้บันทึก (ตามบัญชีที่เข้าใช้งาน):</span>
+            <span id="cgMedRecorderName" class="font-bold text-emerald-700">-</span>
+          </div>
+
+          <button type="submit" class="w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-xs shadow-sm transition">
+            💊 บันทึกรายการให้ยา
+          </button>
+        </form>
+
+        <!-- รายการให้ยาแยกเป็นรายวัน (Read-Only สำหรับพนักงาน) -->
+        <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-100 space-y-3">
+          <div class="flex items-center justify-between gap-2">
+            <div>
+              <h3 class="text-sm font-semibold text-slate-800">📋 รายการให้ยาแยกเป็นรายวัน</h3>
+              <p class="text-[11px] text-slate-400">ดูรายการย้อนหลังได้อย่างเดียว (ไม่สามารถแก้ไขได้)</p>
+            </div>
+            <input type="date" id="cgMedLogFilterDate" onchange="renderCaregiverMedLogs()" class="rounded-xl border border-slate-200 bg-slate-50 px-2 py-1.5 text-[11px]" />
+          </div>
+          <div id="cgMedLogsContainer" class="space-y-3"></div>
+        </div>
+      </div>
     </section>
 
     <!-- =================================================================== -->
@@ -1076,23 +1153,31 @@
         <div id="relativePatientProfileCard" class="bg-slate-50 rounded-xl p-3.5 border border-slate-100 text-xs space-y-1.5"></div>
       </div>
 
-      <!-- แถบสลับหน้าย่อยสำหรับญาติ: ไทม์ไลน์รายงานอาการ / ตารางเวรผู้ดูแล -->
-      <div class="grid grid-cols-2 gap-1 bg-slate-200/80 p-1 rounded-xl">
+      <!-- แถบสลับหน้าย่อยสำหรับญาติ: ไทม์ไลน์รายงานอาการ / ตารางให้ยา / ตารางเวรผู้ดูแล -->
+      <div class="grid grid-cols-3 gap-1 bg-slate-200/80 p-1 rounded-xl">
         <button
           type="button"
           id="relTabBtnTimeline"
           onclick="switchRelativeTab('timeline')"
-          class="py-2 text-xs font-semibold rounded-lg bg-white text-emerald-700 shadow-sm transition"
+          class="py-2 text-[11px] font-semibold rounded-lg bg-white text-emerald-700 shadow-sm transition"
         >
-          📋 ไทม์ไลน์รายงานอาการ
+          📋 รายงานอาการ
+        </button>
+        <button
+          type="button"
+          id="relTabBtnMeds"
+          onclick="switchRelativeTab('meds')"
+          class="py-2 text-[11px] font-semibold rounded-lg text-slate-600 hover:text-slate-800 transition"
+        >
+          💊 ตารางให้ยา
         </button>
         <button
           type="button"
           id="relTabBtnShifts"
           onclick="switchRelativeTab('shifts')"
-          class="py-2 text-xs font-semibold rounded-lg text-slate-600 hover:text-slate-800 transition"
+          class="py-2 text-[11px] font-semibold rounded-lg text-slate-600 hover:text-slate-800 transition"
         >
-          📅 ตารางเวรผู้ดูแล
+          📅 ตารางเวร
         </button>
       </div>
 
@@ -1195,14 +1280,28 @@
           </div>
         </div>
       </div>
+
+      <!-- แท็บญาติ 3: รายการให้ยาแยกเป็นรายวัน (Read-Only เฉพาะผู้ป่วยที่ผูกสิทธิ์ไว้) -->
+      <div id="relSectionMeds" class="hidden space-y-4">
+        <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-100 space-y-3">
+          <div class="flex items-center justify-between gap-2">
+            <div>
+              <h3 class="text-sm font-semibold text-slate-800">💊 ประวัติการรับยาของผู้ป่วย (รายวัน)</h3>
+              <p class="text-[11px] text-slate-400">แสดงรายการยา จำนวน เวลาที่รับ และพนักงานผู้ให้ยา (ดูได้อย่างเดียว)</p>
+            </div>
+            <input type="date" id="relMedLogFilterDate" onchange="renderRelativeMedLogs()" class="rounded-xl border border-slate-200 bg-slate-50 px-2 py-1.5 text-[11px]" />
+          </div>
+          <div id="relMedLogsContainer" class="space-y-3"></div>
+        </div>
+      </div>
     </section>
 
     <!-- =================================================================== -->
     <!-- STATE 5: หน้าผู้ดูแลระบบ (ADMIN VIEW - จัดการครบวงจร 100%)           -->
     <!-- =================================================================== -->
     <section id="viewAdmin" class="hidden space-y-4">
-      <!-- เมนูย่อยสำหรับ Admin 5 แท็บ -->
-      <div class="grid grid-cols-5 gap-1 bg-slate-200/90 p-1 rounded-xl text-[10px] font-semibold">
+      <!-- เมนูย่อยสำหรับ Admin 6 แท็บ -->
+      <div class="grid grid-cols-3 sm:grid-cols-6 gap-1 bg-slate-200/90 p-1 rounded-xl text-[10px] font-semibold">
         <button type="button" id="admTabUsers" onclick="switchAdminTab('users')" class="py-2 rounded-lg bg-white text-emerald-700 shadow-sm transition">
           👥 ผู้ใช้
         </button>
@@ -1217,6 +1316,9 @@
         </button>
         <button type="button" id="admTabShifts" onclick="switchAdminTab('shifts')" class="py-2 rounded-lg text-slate-600 transition">
           📅 จอง CF เวร
+        </button>
+        <button type="button" id="admTabMeds" onclick="switchAdminTab('meds')" class="py-2 rounded-lg text-slate-600 transition">
+          💊 บริหารยา
         </button>
       </div>
 
@@ -1636,6 +1738,87 @@
           </div>
         </div>
       </div>
+
+      <!-- แท็บ Admin 6: ระบบบริหารยา (จัดการข้อมูลยารายผู้ป่วย & ดู/แก้ไขรายการให้ยารายวัน) -->
+      <div id="admSectionMeds" class="hidden space-y-4">
+        <!-- 6.1 บันทึก/แก้ไขรายการยาประจำตัวผู้ป่วย -->
+        <form onsubmit="handleAdminSaveMedication(event)" class="bg-white rounded-2xl p-4 shadow-sm border border-slate-100 space-y-3">
+          <input type="hidden" id="admMedId" value="" />
+          <div class="flex items-center justify-between">
+            <div>
+              <h2 class="text-sm font-semibold text-slate-800">💊 บันทึกข้อมูลยาตามรายชื่อผู้ป่วย</h2>
+              <p class="text-[11px] text-slate-400">กำหนดชื่อยา จำนวน(ขนาด) และวิธีใช้ เพื่อให้พนักงานเลือกตอนลงตารางให้ยา</p>
+            </div>
+            <button type="button" onclick="resetAdminMedForm()" class="text-[11px] px-2.5 py-1 rounded-lg bg-slate-100 text-slate-600 font-medium">
+              ล้างฟอร์ม
+            </button>
+          </div>
+
+          <div>
+            <label class="block text-xs font-medium text-slate-700 mb-1">เลือกผู้ป่วย <span class="text-rose-500">*</span></label>
+            <select id="admMedPatientSelect" required onchange="renderAdminMedicationsList()" class="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-medium">
+              <option value="" disabled selected>-- เลือกรายชื่อผู้ป่วย --</option>
+            </select>
+          </div>
+
+          <div class="grid grid-cols-2 gap-2">
+            <div>
+              <label class="block text-xs font-medium text-slate-700 mb-1">ชื่อยา <span class="text-rose-500">*</span></label>
+              <input type="text" id="admMedName" required placeholder="เช่น Amlodipine, Paracetamol" class="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs" />
+            </div>
+            <div>
+              <label class="block text-xs font-medium text-slate-700 mb-1">จำนวน (ขนาด) <span class="text-rose-500">*</span></label>
+              <input type="text" id="admMedDosage" required placeholder="เช่น 1 เม็ด (5 mg)" class="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs" />
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-xs font-medium text-slate-700 mb-1">วิธีใช้ <span class="text-rose-500">*</span></label>
+            <input type="text" id="admMedUsage" required placeholder="เช่น รับประทานหลังอาหาร เช้า-เย็น" class="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs" />
+          </div>
+
+          <div>
+            <label class="block text-xs font-medium text-slate-700 mb-1">สถานะรายการยา</label>
+            <select id="admMedStatus" class="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs">
+              <option value="ACTIVE">🟢 ใช้งานอยู่ (ACTIVE)</option>
+              <option value="INACTIVE">⚪ หยุดใช้ชั่วคราว (INACTIVE)</option>
+            </select>
+          </div>
+
+          <button type="submit" id="admMedSubmitBtn" class="w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-xs shadow-sm transition">
+            💾 บันทึกข้อมูลยา
+          </button>
+
+          <!-- รายการยาที่ตั้งไว้ของผู้ป่วยคนนี้ -->
+          <div class="pt-2 border-t border-slate-100 space-y-2">
+            <h3 class="text-xs font-semibold text-slate-600">รายการยาของผู้ป่วยที่เลือก</h3>
+            <div id="admMedList" class="space-y-2"></div>
+          </div>
+        </form>
+
+        <!-- 6.2 ตารางบันทึกการให้ยาแยกเป็นรายวัน (Admin ดูได้ & แก้ไขได้) -->
+        <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-100 space-y-3">
+          <div>
+            <h2 class="text-sm font-semibold text-slate-800">📋 รายการบันทึกการให้ยา (แยกเป็นรายวัน)</h2>
+            <p class="text-[11px] text-slate-400">แอดมินสามารถตรวจสอบและกดแก้ไขรายการให้ยาแต่ละรายการได้</p>
+          </div>
+
+          <div class="grid grid-cols-2 gap-2">
+            <div>
+              <label class="block text-[11px] text-slate-500 mb-0.5">กรองตามผู้ป่วย</label>
+              <select id="admMedLogFilterPatient" onchange="renderAdminMedLogs()" class="w-full rounded-xl border border-slate-200 bg-slate-50 px-2.5 py-2 text-xs">
+                <option value="ALL">แสดงผู้ป่วยทั้งหมด</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-[11px] text-slate-500 mb-0.5">กรองตามวันที่</label>
+              <input type="date" id="admMedLogFilterDate" onchange="renderAdminMedLogs()" class="w-full rounded-xl border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs" />
+            </div>
+          </div>
+
+          <div id="admMedLogsContainer" class="space-y-3"></div>
+        </div>
+      </div>
     </section>
 
   </main>
@@ -1764,6 +1947,54 @@
           ปิด
         </button>
         <button type="button" onclick="submitAdminShiftEdit()" class="py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-xs shadow-sm transition">
+          💾 บันทึกการแก้ไข
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- Popup Modal: แก้ไข / ลบ รายการให้ยา (สำหรับ Admin เท่านั้น)              -->
+  <!-- ===================================================================== -->
+  <div
+    id="admMedLogEditModal"
+    onclick="if(event.target === this) closeAdminMedLogEditModal()"
+    class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4"
+  >
+    <div class="bg-white rounded-3xl max-w-sm w-full p-5 shadow-2xl border border-slate-100 space-y-3.5">
+      <div class="flex items-center justify-between border-b border-slate-100 pb-2.5">
+        <h3 class="text-sm font-bold text-slate-800">✏️ แก้ไขรายการบันทึกการให้ยา (Admin)</h3>
+        <button type="button" onclick="closeAdminMedLogEditModal()" class="text-slate-400 hover:text-slate-600 text-sm font-bold px-2">✕</button>
+      </div>
+
+      <div id="admMedLogEditInfo" class="bg-slate-50 rounded-xl p-2.5 border border-slate-200 text-xs space-y-0.5"></div>
+
+      <div>
+        <label class="block text-xs font-medium text-slate-700 mb-1">รายการยา</label>
+        <select id="admMedLogEditMedId" class="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs"></select>
+      </div>
+
+      <div class="grid grid-cols-2 gap-2">
+        <div>
+          <label class="block text-xs font-medium text-slate-700 mb-1">วันที่ให้ยา</label>
+          <input type="date" id="admMedLogEditDate" class="w-full rounded-xl border border-slate-200 bg-slate-50 px-2.5 py-2 text-xs" />
+        </div>
+        <div>
+          <label class="block text-xs font-medium text-slate-700 mb-1">เวลาที่ให้</label>
+          <input type="time" id="admMedLogEditTime" class="w-full rounded-xl border border-slate-200 bg-slate-50 px-2.5 py-2 text-xs" />
+        </div>
+      </div>
+
+      <div>
+        <label class="block text-xs font-medium text-slate-700 mb-1">อาการผู้ป่วย (ถ้ามี)</label>
+        <textarea id="admMedLogEditSymptom" rows="2" placeholder="ระบุอาการผู้ป่วย (ไม่บังคับ)..." class="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs"></textarea>
+      </div>
+
+      <div class="grid grid-cols-2 gap-2 pt-1">
+        <button type="button" onclick="submitAdminMedLogEdit(true)" class="py-2.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-600 border border-rose-200 font-semibold text-xs transition">
+          🗑️ ลบรายการนี้
+        </button>
+        <button type="button" onclick="submitAdminMedLogEdit(false)" class="py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-xs shadow-sm transition">
           💾 บันทึกการแก้ไข
         </button>
       </div>
@@ -2918,21 +3149,27 @@
       adminCaregiverViewDirty = false;
       caregiverHistoryDirty = true;
       caregiverShiftsDirty = true;
+      caregiverMedsDirty = true;
       if (currentCaregiverTab === "history") {
         renderCaregiverHistory();
         caregiverHistoryDirty = false;
       } else if (currentCaregiverTab === "shifts") {
         renderCaregiverShiftsSection();
         caregiverShiftsDirty = false;
+      } else if (currentCaregiverTab === "meds") {
+        renderCaregiverMedsSection();
+        caregiverMedsDirty = false;
       }
     }
 
     let caregiverShiftsDirty = true;
+    let caregiverMedsDirty = true;
 
     function switchCaregiverTab(tab) {
       currentCaregiverTab = tab;
       const tabs = {
         form: { sec: "cgSectionForm", btn: "cgTabBtnForm" },
+        meds: { sec: "cgSectionMeds", btn: "cgTabBtnMeds" },
         shifts: { sec: "cgSectionShifts", btn: "cgTabBtnShifts" },
         history: { sec: "cgSectionHistory", btn: "cgTabBtnHistory" }
       };
@@ -2956,6 +3193,9 @@
       } else if (tab === "shifts" && caregiverShiftsDirty) {
         renderCaregiverShiftsSection();
         caregiverShiftsDirty = false;
+      } else if (tab === "meds" && caregiverMedsDirty) {
+        renderCaregiverMedsSection();
+        caregiverMedsDirty = false;
       }
     }
 
@@ -3618,6 +3858,8 @@
       renderRelativeTimelineByFilter();
       if (currentRelativeTab === "shifts") {
         renderRelativeShiftSchedule();
+      } else if (currentRelativeTab === "meds") {
+        renderRelativeMedLogs();
       }
     }
 
@@ -3625,22 +3867,29 @@
 
     function switchRelativeTab(tab) {
       currentRelativeTab = tab;
-      const tlSec = document.getElementById("relSectionTimeline");
-      const shSec = document.getElementById("relSectionShifts");
-      const btnTl = document.getElementById("relTabBtnTimeline");
-      const btnSh = document.getElementById("relTabBtnShifts");
+      const tabs = {
+        timeline: { sec: "relSectionTimeline", btn: "relTabBtnTimeline" },
+        meds: { sec: "relSectionMeds", btn: "relTabBtnMeds" },
+        shifts: { sec: "relSectionShifts", btn: "relTabBtnShifts" }
+      };
+
+      Object.keys(tabs).forEach(function (k) {
+        const sEl = document.getElementById(tabs[k].sec);
+        const bEl = document.getElementById(tabs[k].btn);
+        if (!sEl || !bEl) return;
+        if (k === tab) {
+          sEl.classList.remove("hidden");
+          bEl.className = "py-2 text-[11px] font-semibold rounded-lg bg-white text-emerald-700 shadow-sm transition";
+        } else {
+          sEl.classList.add("hidden");
+          bEl.className = "py-2 text-[11px] font-semibold rounded-lg text-slate-600 hover:text-slate-800 transition";
+        }
+      });
 
       if (tab === "shifts") {
-        tlSec.classList.add("hidden");
-        shSec.classList.remove("hidden");
-        btnSh.className = "py-2 text-xs font-semibold rounded-lg bg-white text-emerald-700 shadow-sm transition";
-        btnTl.className = "py-2 text-xs font-semibold rounded-lg text-slate-600 hover:text-slate-800 transition";
         renderRelativeShiftSchedule();
-      } else {
-        shSec.classList.add("hidden");
-        tlSec.classList.remove("hidden");
-        btnTl.className = "py-2 text-xs font-semibold rounded-lg bg-white text-emerald-700 shadow-sm transition";
-        btnSh.className = "py-2 text-xs font-semibold rounded-lg text-slate-600 hover:text-slate-800 transition";
+      } else if (tab === "meds") {
+        renderRelativeMedLogs();
       }
     }
 
@@ -3709,7 +3958,7 @@
      * ========================================================================
      */
     let currentAdminTab = "users";
-    let adminTabDirty = { users: true, access: true, patients: true, reports: true, shifts: true };
+    let adminTabDirty = { users: true, access: true, patients: true, reports: true, shifts: true, meds: true };
 
     function renderAdminTabIfNeeded(tab) {
       if (!appState || !adminTabDirty[tab]) return;
@@ -3723,6 +3972,8 @@
         renderAdminReportsSection(appState.patients || [], appState.reports || []);
       } else if (tab === "shifts") {
         renderAdminShiftsSection();
+      } else if (tab === "meds") {
+        renderAdminMedsSection();
       }
       adminTabDirty[tab] = false;
     }
@@ -3734,7 +3985,8 @@
         access: { sec: "admSectionAccess", btn: "admTabAccess" },
         patients: { sec: "admSectionPatients", btn: "admTabPatients" },
         reports: { sec: "admSectionReports", btn: "admTabReports" },
-        shifts: { sec: "admSectionShifts", btn: "admTabShifts" }
+        shifts: { sec: "admSectionShifts", btn: "admTabShifts" },
+        meds: { sec: "admSectionMeds", btn: "admTabMeds" }
       };
 
       Object.keys(tabs).forEach(function (k) {
@@ -3775,7 +4027,7 @@
           tokenBadge.className = "text-[10px] font-semibold px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800";
         }
       }
-      adminTabDirty = { users: true, access: true, patients: true, reports: true, shifts: true };
+      adminTabDirty = { users: true, access: true, patients: true, reports: true, shifts: true, meds: true };
       renderAdminTabIfNeeded(currentAdminTab);
     }
 
@@ -5796,6 +6048,566 @@
 
     /**
      * ========================================================================
+     * 7.9 ระบบบริหารยา (Medication Management: Admin / Caregiver / Relative)
+     * ========================================================================
+     */
+    let pendingAdminMedLogEdit = null;
+
+    function getTodayYmdLocal() {
+      const d = new Date();
+      return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
+    }
+
+    function getNowHmLocal() {
+      const d = new Date();
+      return `${pad2(d.getHours())}:${pad2(d.getMinutes())}`;
+    }
+
+    function formatThaiLongDateFromYmd(ymd) {
+      if (!ymd) return "-";
+      const p = String(ymd).split("-");
+      if (p.length !== 3) return ymd;
+      const y = parseInt(p[0], 10);
+      const m = parseInt(p[1], 10) - 1;
+      const d = parseInt(p[2], 10);
+      const dt = new Date(y, m, d);
+      const dayNames = ["อาทิตย์", "จันทร์", "อังคาร", "พุธ", "พฤหัสบดี", "ศุกร์", "เสาร์"];
+      const dow = !isNaN(dt.getTime()) ? ("วัน" + dayNames[dt.getDay()] + "ที่ ") : "วันที่ ";
+      return `${dow}${d} ${THAI_MONTH_NAMES[m] || ""} พ.ศ. ${y + 543}`;
+    }
+
+    /**
+     * วาดรายการให้ยาแยกเป็นรายวัน (ใช้ร่วมกันทั้ง Admin, Caregiver และ Relative)
+     * options: { canEdit: boolean, showPatientName: boolean, emptyText: string }
+     */
+    function renderDailyMedicationLogs(logs, containerId, options) {
+      const container = document.getElementById(containerId);
+      if (!container) return;
+      const opts = options || {};
+      container.innerHTML = "";
+
+      if (!logs || logs.length === 0) {
+        container.innerHTML = `
+          <div class="bg-slate-50 rounded-2xl p-6 text-center text-xs text-slate-400 border border-slate-100">
+            ${escapeHtml(opts.emptyText || "ยังไม่มีรายการบันทึกการให้ยาในช่วงเวลานี้")}
+          </div>
+        `;
+        return;
+      }
+
+      // จัดกลุ่มแยกตามวันที่ (given_date) เรียงวันล่าสุดขึ้นก่อน
+      const dayMap = {};
+      logs.forEach(function (l) {
+        const dKey = l.given_date || "ไม่ระบุวันที่";
+        if (!dayMap[dKey]) dayMap[dKey] = [];
+        dayMap[dKey].push(l);
+      });
+
+      const sortedDates = Object.keys(dayMap).sort(function (a, b) {
+        return a > b ? -1 : (a < b ? 1 : 0);
+      });
+
+      const frag = document.createDocumentFragment();
+      sortedDates.forEach(function (dKey) {
+        const items = dayMap[dKey].slice().sort(function (a, b) {
+          return String(a.given_time || "") > String(b.given_time || "") ? 1 : -1;
+        });
+
+        const dayBlock = document.createElement("div");
+        dayBlock.className = "perf-card rounded-2xl border border-slate-200 overflow-hidden bg-white shadow-xs";
+
+        const itemsHtml = items.map(function (l) {
+          const symptomHtml = l.patient_symptom && String(l.patient_symptom).trim() !== ""
+            ? `<p class="text-[11px] text-amber-700 bg-amber-50/80 border border-amber-200/70 rounded-lg px-2 py-1 mt-1">🩺 อาการผู้ป่วย: ${escapeHtml(l.patient_symptom)}</p>`
+            : "";
+
+          const editedHtml = (opts.canEdit && l.last_edited_by_admin_name)
+            ? `<span class="text-[10px] text-amber-600 block">✏️ แก้ไขล่าสุดโดย: ${escapeHtml(l.last_edited_by_admin_name)}</span>`
+            : "";
+
+          const patBadgeHtml = opts.showPatientName
+            ? `<span class="inline-block text-[10px] px-2 py-0.5 rounded-full bg-sky-50 text-sky-700 border border-sky-200 font-semibold">${escapeHtml(l.patient_name || l.patient_id)}</span>`
+            : "";
+
+          const editBtnHtml = opts.canEdit
+            ? `<button type="button" onclick="openAdminMedLogEditModal('${escapeHtml(l.log_id)}')" class="px-2.5 py-1 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-700 border border-amber-200 font-semibold text-[11px] shrink-0 transition">✏️ แก้ไข</button>`
+            : "";
+
+          return `
+            <div class="p-3 space-y-1 text-xs">
+              <div class="flex items-start justify-between gap-2">
+                <div class="space-y-0.5">
+                  <div class="flex flex-wrap items-center gap-1.5">
+                    <span class="inline-flex items-center px-2 py-0.5 rounded-md bg-emerald-100 text-emerald-800 font-bold text-[11px]">🕒 ${escapeHtml(l.given_time || "-")} น.</span>
+                    ${patBadgeHtml}
+                  </div>
+                  <p class="font-bold text-slate-800 text-xs pt-0.5">💊 ${escapeHtml(l.med_name)} <span class="font-semibold text-pink-700">(${escapeHtml(l.dosage)})</span></p>
+                  <p class="text-[11px] text-slate-500">วิธีใช้: ${escapeHtml(l.usage_instruction || "-")}</p>
+                </div>
+                ${editBtnHtml}
+              </div>
+              ${symptomHtml}
+              <div class="pt-1 flex items-center justify-between text-[11px] text-slate-500">
+                <span>👩‍⚕️ ผู้ให้ยา/ผู้บันทึก: <b class="text-slate-700">${escapeHtml(l.recorded_by_name || "-")}</b></span>
+              </div>
+              ${editedHtml}
+            </div>
+          `;
+        }).join("");
+
+        dayBlock.innerHTML = `
+          <div class="bg-emerald-50/90 px-3.5 py-2 border-b border-emerald-200 flex items-center justify-between">
+            <span class="text-xs font-bold text-emerald-900">📅 ${escapeHtml(formatThaiLongDateFromYmd(dKey))}</span>
+            <span class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-white text-emerald-700 border border-emerald-200">${items.length} รายการ</span>
+          </div>
+          <div class="divide-y divide-slate-100">
+            ${itemsHtml}
+          </div>
+        `;
+        frag.appendChild(dayBlock);
+      });
+
+      container.appendChild(frag);
+    }
+
+    // ------------------------------------------------------------------------
+    // A. Admin บริหารยา (จัดการรายการยา + ดู/แก้ไขตารางให้ยารายวัน)
+    // ------------------------------------------------------------------------
+    function renderAdminMedsSection() {
+      if (!appState) return;
+      const patients = appState.patients || [];
+
+      const patSel = document.getElementById("admMedPatientSelect");
+      const filterSel = document.getElementById("admMedLogFilterPatient");
+      const prevPat = patSel.value;
+      const prevFilter = filterSel.value || "ALL";
+
+      patSel.innerHTML = '<option value="" disabled selected>-- เลือกรายชื่อผู้ป่วย --</option>';
+      filterSel.innerHTML = '<option value="ALL">แสดงผู้ป่วยทั้งหมด</option>';
+
+      const f1 = document.createDocumentFragment();
+      const f2 = document.createDocumentFragment();
+      patients.forEach(function (p) {
+        const o1 = document.createElement("option");
+        o1.value = p.patient_id;
+        o1.textContent = p.full_name;
+        f1.appendChild(o1);
+
+        const o2 = document.createElement("option");
+        o2.value = p.patient_id;
+        o2.textContent = p.full_name;
+        f2.appendChild(o2);
+      });
+      patSel.appendChild(f1);
+      filterSel.appendChild(f2);
+
+      if (prevPat && patients.some(function (p) { return p.patient_id === prevPat; })) {
+        patSel.value = prevPat;
+      } else if (patients.length > 0) {
+        patSel.value = patients[0].patient_id;
+      }
+
+      if (prevFilter === "ALL" || patients.some(function (p) { return p.patient_id === prevFilter; })) {
+        filterSel.value = prevFilter;
+      }
+
+      renderAdminMedicationsList();
+      renderAdminMedLogs();
+    }
+
+    function renderAdminMedicationsList() {
+      const patId = document.getElementById("admMedPatientSelect").value;
+      const listEl = document.getElementById("admMedList");
+      if (!listEl) return;
+
+      const allMeds = (appState && appState.patientMedications) || [];
+      const meds = patId ? allMeds.filter(function (m) { return m.patient_id === patId; }) : [];
+
+      listEl.innerHTML = "";
+      if (!patId) {
+        listEl.innerHTML = '<p class="text-xs text-slate-400 text-center py-3">กรุณาเลือกผู้ป่วยด้านบน</p>';
+        return;
+      }
+      if (meds.length === 0) {
+        listEl.innerHTML = '<p class="text-xs text-slate-400 text-center py-3 bg-slate-50 rounded-xl">ยังไม่มีรายการยาสำหรับผู้ป่วยรายนี้</p>';
+        return;
+      }
+
+      const frag = document.createDocumentFragment();
+      meds.forEach(function (m) {
+        const isAct = String(m.status || "ACTIVE").toUpperCase() === "ACTIVE";
+        const card = document.createElement("div");
+        card.className = "bg-slate-50 rounded-xl p-3 border border-slate-200 flex items-center justify-between gap-2 text-xs";
+        card.innerHTML = `
+          <div class="space-y-0.5">
+            <div class="flex items-center gap-1.5">
+              <span class="font-bold text-slate-800">💊 ${escapeHtml(m.med_name)}</span>
+              <span class="text-[10px] px-2 py-0.5 rounded-full font-semibold ${isAct ? "bg-emerald-100 text-emerald-800" : "bg-slate-200 text-slate-600"}">${isAct ? "ใช้งาน" : "หยุดใช้"}</span>
+            </div>
+            <p class="text-[11px] text-pink-700 font-semibold">จำนวน/ขนาด: ${escapeHtml(m.dosage)}</p>
+            <p class="text-[11px] text-slate-500">วิธีใช้: ${escapeHtml(m.usage_instruction)}</p>
+          </div>
+          <button
+            type="button"
+            onclick='editAdminMedication(${JSON.stringify(m).replace(/'/g, "&#39;")})'
+            class="px-2.5 py-1.5 rounded-lg bg-sky-50 hover:bg-sky-100 text-sky-700 font-semibold text-[11px] shrink-0"
+          >
+            แก้ไข
+          </button>
+        `;
+        frag.appendChild(card);
+      });
+      listEl.appendChild(frag);
+    }
+
+    function editAdminMedication(m) {
+      document.getElementById("admMedId").value = m.med_id || "";
+      document.getElementById("admMedPatientSelect").value = m.patient_id || "";
+      document.getElementById("admMedName").value = m.med_name || "";
+      document.getElementById("admMedDosage").value = m.dosage || "";
+      document.getElementById("admMedUsage").value = m.usage_instruction || "";
+      document.getElementById("admMedStatus").value = m.status || "ACTIVE";
+      document.getElementById("admMedSubmitBtn").textContent = "💾 อัปเดตข้อมูลยา";
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    function resetAdminMedForm() {
+      document.getElementById("admMedId").value = "";
+      document.getElementById("admMedName").value = "";
+      document.getElementById("admMedDosage").value = "";
+      document.getElementById("admMedUsage").value = "";
+      document.getElementById("admMedStatus").value = "ACTIVE";
+      document.getElementById("admMedSubmitBtn").textContent = "💾 บันทึกข้อมูลยา";
+    }
+
+    async function handleAdminSaveMedication(event) {
+      event.preventDefault();
+      const medId = document.getElementById("admMedId").value.trim();
+      const patientId = document.getElementById("admMedPatientSelect").value;
+      const medName = document.getElementById("admMedName").value.trim();
+      const dosage = document.getElementById("admMedDosage").value.trim();
+      const usageInstruction = document.getElementById("admMedUsage").value.trim();
+      const status = document.getElementById("admMedStatus").value;
+
+      if (!patientId || !medName || !dosage || !usageInstruction) {
+        showGlobalAlert("กรุณากรอกข้อมูลยาให้ครบถ้วน", "error");
+        return;
+      }
+
+      showSavingModal(medId ? "edit" : "save", medId ? "กรุณารอสักครู่ ระบบกำลังแก้ไขข้อมูลยา..." : "กรุณารอสักครู่ ระบบกำลังบันทึกข้อมูลยา...");
+      try {
+        const res = await postToGas({
+          action: "adminSaveMedication",
+          admin_line_user_id: lineProfile.userId,
+          med_id: medId,
+          patient_id: patientId,
+          med_name: medName,
+          dosage: dosage,
+          usage_instruction: usageInstruction,
+          status: status
+        });
+
+        if (res.status === "success") {
+          showGlobalAlert("✅ " + res.message, "success");
+          showSaveSuccessModal(medId ? "แก้ไขเรียบร้อย" : "บันทึกเรียบร้อย", res.message);
+          resetAdminMedForm();
+          appState = res.data;
+          populateAdminView(appState);
+        } else {
+          showGlobalAlert(res.message || "บันทึกข้อมูลยาไม่สำเร็จ", "error");
+        }
+      } catch (err) {
+        showGlobalAlert("เกิดข้อผิดพลาดในการบันทึกข้อมูลยา: " + err.message, "error");
+      } finally {
+        closeSavingModal();
+      }
+    }
+
+    function renderAdminMedLogs() {
+      const patId = (document.getElementById("admMedLogFilterPatient") || {}).value || "ALL";
+      const dateFilter = (document.getElementById("admMedLogFilterDate") || {}).value || "";
+      const allLogs = (appState && appState.medicationLogs) || [];
+
+      const filtered = allLogs.filter(function (l) {
+        if (patId !== "ALL" && l.patient_id !== patId) return false;
+        if (dateFilter && l.given_date !== dateFilter) return false;
+        return true;
+      });
+
+      renderDailyMedicationLogs(filtered, "admMedLogsContainer", {
+        canEdit: true,
+        showPatientName: patId === "ALL",
+        emptyText: "ยังไม่มีรายการบันทึกการให้ยาในช่วงที่เลือก"
+      });
+    }
+
+    function openAdminMedLogEditModal(logId) {
+      const allLogs = (appState && appState.medicationLogs) || [];
+      const log = allLogs.find(function (l) { return l.log_id === logId; });
+      if (!log) return;
+
+      pendingAdminMedLogEdit = log;
+      document.getElementById("admMedLogEditInfo").innerHTML = `
+        <p><span class="text-slate-500">ผู้ป่วย:</span> <b class="text-slate-800">${escapeHtml(log.patient_name || log.patient_id)}</b></p>
+        <p><span class="text-slate-500">ผู้บันทึกเดิม:</span> <b class="text-emerald-700">${escapeHtml(log.recorded_by_name || "-")}</b></p>
+      `;
+
+      const medSel = document.getElementById("admMedLogEditMedId");
+      const meds = ((appState && appState.patientMedications) || []).filter(function (m) {
+        return m.patient_id === log.patient_id;
+      });
+      medSel.innerHTML = "";
+      let hasCurrent = false;
+      meds.forEach(function (m) {
+        const opt = document.createElement("option");
+        opt.value = m.med_id;
+        opt.textContent = `${m.med_name} (${m.dosage})`;
+        if (m.med_id === log.med_id) hasCurrent = true;
+        medSel.appendChild(opt);
+      });
+      if (!hasCurrent) {
+        const extra = document.createElement("option");
+        extra.value = log.med_id;
+        extra.textContent = `${log.med_name} (${log.dosage})`;
+        medSel.appendChild(extra);
+      }
+      medSel.value = log.med_id;
+
+      document.getElementById("admMedLogEditDate").value = log.given_date || "";
+      document.getElementById("admMedLogEditTime").value = log.given_time || "";
+      document.getElementById("admMedLogEditSymptom").value = log.patient_symptom || "";
+      document.getElementById("admMedLogEditModal").classList.remove("hidden");
+    }
+
+    function closeAdminMedLogEditModal() {
+      pendingAdminMedLogEdit = null;
+      document.getElementById("admMedLogEditModal").classList.add("hidden");
+    }
+
+    async function submitAdminMedLogEdit(isDelete) {
+      if (!pendingAdminMedLogEdit) return;
+      const logId = pendingAdminMedLogEdit.log_id;
+      const payload = {
+        action: "adminUpdateMedicationLog",
+        admin_line_user_id: lineProfile.userId,
+        log_id: logId,
+        delete_log: Boolean(isDelete),
+        med_id: document.getElementById("admMedLogEditMedId").value,
+        given_date: document.getElementById("admMedLogEditDate").value,
+        given_time: document.getElementById("admMedLogEditTime").value,
+        patient_symptom: document.getElementById("admMedLogEditSymptom").value.trim()
+      };
+
+      closeAdminMedLogEditModal();
+      showSavingModal("edit", isDelete ? "กรุณารอสักครู่ ระบบกำลังลบรายการให้ยา..." : "กรุณารอสักครู่ ระบบกำลังแก้ไขรายการให้ยา...");
+
+      try {
+        const res = await postToGas(payload);
+        if (res.status === "success") {
+          showGlobalAlert("✅ " + res.message, "success");
+          showSaveSuccessModal("แก้ไขเรียบร้อย", res.message);
+          appState = res.data;
+          populateAdminView(appState);
+        } else {
+          showGlobalAlert(res.message || "แก้ไขรายการไม่สำเร็จ", "error");
+        }
+      } catch (err) {
+        showGlobalAlert("เกิดข้อผิดพลาดในการแก้ไขรายการให้ยา: " + err.message, "error");
+      } finally {
+        closeSavingModal();
+      }
+    }
+
+    // ------------------------------------------------------------------------
+    // B. Caregiver บริหารยา (เลือกรายการยา + เวลาที่ให้ + อาการ + ดูรายวันแบบห้ามแก้)
+    // ------------------------------------------------------------------------
+    function renderCaregiverMedsSection() {
+      if (!appState) return;
+      const patSel = document.getElementById("cgMedPatientSelect");
+      const prevPat = patSel.value;
+      const activePatients = (appState.patients || []).filter(function (p) {
+        return p.patient_status === "ACTIVE";
+      });
+
+      patSel.innerHTML = '<option value="">-- เลือกรายชื่อผู้ป่วย --</option>';
+      const frag = document.createDocumentFragment();
+      activePatients.forEach(function (p) {
+        const opt = document.createElement("option");
+        opt.value = p.patient_id;
+        opt.textContent = p.full_name;
+        frag.appendChild(opt);
+      });
+      patSel.appendChild(frag);
+
+      if (prevPat && activePatients.some(function (p) { return p.patient_id === prevPat; })) {
+        patSel.value = prevPat;
+      } else if (activePatients.length > 0) {
+        patSel.value = activePatients[0].patient_id;
+      }
+
+      const dateEl = document.getElementById("cgMedDate");
+      if (dateEl && !dateEl.value) dateEl.value = getTodayYmdLocal();
+      const timeEl = document.getElementById("cgMedTime");
+      if (timeEl && !timeEl.value) timeEl.value = getNowHmLocal();
+
+      const recNameEl = document.getElementById("cgMedRecorderName");
+      if (recNameEl && appState.user) {
+        recNameEl.textContent = appState.user.full_name || "-";
+      }
+
+      handleCaregiverMedPatientChange();
+    }
+
+    function handleCaregiverMedPatientChange() {
+      const patId = document.getElementById("cgMedPatientSelect").value;
+      const medSel = document.getElementById("cgMedSelect");
+      const infoBox = document.getElementById("cgSelectedMedInfo");
+      infoBox.classList.add("hidden");
+
+      const allMeds = (appState && appState.patientMedications) || [];
+      const meds = patId ? allMeds.filter(function (m) {
+        return m.patient_id === patId && String(m.status || "ACTIVE").toUpperCase() === "ACTIVE";
+      }) : [];
+
+      if (!patId) {
+        medSel.innerHTML = '<option value="">-- กรุณาเลือกผู้ป่วยก่อน --</option>';
+      } else if (meds.length === 0) {
+        medSel.innerHTML = '<option value="">-- แอดมินยังไม่ได้เพิ่มรายการยาสำหรับผู้ป่วยรายนี้ --</option>';
+      } else {
+        medSel.innerHTML = '<option value="">-- เลือกรายการยา --</option>';
+        const frag = document.createDocumentFragment();
+        meds.forEach(function (m) {
+          const opt = document.createElement("option");
+          opt.value = m.med_id;
+          opt.textContent = `${m.med_name} (${m.dosage})`;
+          frag.appendChild(opt);
+        });
+        medSel.appendChild(frag);
+      }
+
+      renderCaregiverMedLogs();
+    }
+
+    function handleCaregiverMedSelectChange() {
+      const medId = document.getElementById("cgMedSelect").value;
+      const infoBox = document.getElementById("cgSelectedMedInfo");
+      const allMeds = (appState && appState.patientMedications) || [];
+      const found = allMeds.find(function (m) { return m.med_id === medId; });
+
+      if (!found) {
+        infoBox.classList.add("hidden");
+        return;
+      }
+
+      infoBox.classList.remove("hidden");
+      infoBox.innerHTML = `
+        <p class="font-bold text-pink-900">💊 ${escapeHtml(found.med_name)}</p>
+        <p class="text-slate-700"><b>จำนวน (ขนาด):</b> ${escapeHtml(found.dosage)}</p>
+        <p class="text-slate-700"><b>วิธีใช้:</b> ${escapeHtml(found.usage_instruction)}</p>
+      `;
+    }
+
+    async function handleCaregiverAddMedLog(event) {
+      event.preventDefault();
+      const patientId = document.getElementById("cgMedPatientSelect").value;
+      const medId = document.getElementById("cgMedSelect").value;
+      const givenDate = document.getElementById("cgMedDate").value;
+      const givenTime = document.getElementById("cgMedTime").value;
+      const patientSymptom = document.getElementById("cgMedSymptom").value.trim();
+
+      if (!patientId || !medId || !givenDate || !givenTime) {
+        showGlobalAlert("กรุณาเลือกผู้ป่วย รายการยา วันที่ และเวลาที่ให้ยาให้ครบถ้วน", "error");
+        return;
+      }
+
+      showSavingModal("save", "กรุณารอสักครู่ ระบบกำลังบันทึกรายการให้ยา...");
+      try {
+        const res = await postToGas({
+          action: "caregiverAddMedicationLog",
+          line_user_id: lineProfile.userId,
+          patient_id: patientId,
+          med_id: medId,
+          given_date: givenDate,
+          given_time: givenTime,
+          patient_symptom: patientSymptom
+        });
+
+        if (res.status === "success") {
+          showGlobalAlert("✅ " + res.message, "success");
+          showSaveSuccessModal("บันทึกเรียบร้อย", res.message);
+          document.getElementById("cgMedSelect").value = "";
+          document.getElementById("cgMedSymptom").value = "";
+          document.getElementById("cgMedTime").value = getNowHmLocal();
+          document.getElementById("cgSelectedMedInfo").classList.add("hidden");
+          appState = res.data;
+          if (appState && appState.authState === "ACTIVE") {
+            saveCachedDashboardState(lineProfile.userId, appState);
+          }
+          renderCaregiverMedLogs();
+          if (appState && appState.user && appState.user.role === "ADMIN") {
+            populateAdminView(appState);
+          }
+        } else {
+          showGlobalAlert(res.message || "บันทึกรายการให้ยาไม่สำเร็จ", "error");
+        }
+      } catch (err) {
+        showGlobalAlert("เกิดข้อผิดพลาดในการบันทึกรายการให้ยา: " + err.message, "error");
+      } finally {
+        closeSavingModal();
+      }
+    }
+
+    function renderCaregiverMedLogs() {
+      const patId = (document.getElementById("cgMedPatientSelect") || {}).value || "";
+      const dateFilter = (document.getElementById("cgMedLogFilterDate") || {}).value || "";
+      const allLogs = (appState && appState.medicationLogs) || [];
+
+      const filtered = allLogs.filter(function (l) {
+        if (patId && l.patient_id !== patId) return false;
+        if (dateFilter && l.given_date !== dateFilter) return false;
+        return true;
+      });
+
+      renderDailyMedicationLogs(filtered, "cgMedLogsContainer", {
+        canEdit: false,
+        showPatientName: !patId,
+        emptyText: "ยังไม่มีรายการให้ยาสำหรับผู้ป่วยรายนี้"
+      });
+    }
+
+    // ------------------------------------------------------------------------
+    // C. Relative บริหารยา (ดูรายการให้ยาแยกเป็นรายวัน Read-Only เฉพาะคนไข้ที่ผูกไว้)
+    // ------------------------------------------------------------------------
+    function renderRelativeMedLogs() {
+      const patId = selectedRelativePatientId;
+      const dateFilter = (document.getElementById("relMedLogFilterDate") || {}).value || "";
+      const patients = (appState && appState.patients) || [];
+      const isAllowed = patId && patients.some(function (p) { return p.patient_id === patId; });
+
+      if (!isAllowed) {
+        renderDailyMedicationLogs([], "relMedLogsContainer", {
+          canEdit: false,
+          emptyText: "ยังไม่มีรายชื่อผู้ป่วยที่ผูกสิทธิ์กับบัญชีของคุณ"
+        });
+        return;
+      }
+
+      const allLogs = (appState && appState.medicationLogs) || [];
+      const filtered = allLogs.filter(function (l) {
+        if (l.patient_id !== patId) return false;
+        if (dateFilter && l.given_date !== dateFilter) return false;
+        return true;
+      });
+
+      renderDailyMedicationLogs(filtered, "relMedLogsContainer", {
+        canEdit: false,
+        showPatientName: false,
+        emptyText: "ยังไม่มีรายการบันทึกการรับยาในช่วงเวลานี้"
+      });
+    }
+
+    /**
+     * ========================================================================
      * 8. ฟังก์ชันวาด Timeline Cards ของรายงานอาการ (ใช้ร่วมกันทุกบทบาท)
      * ========================================================================
      */
@@ -6490,7 +7302,7 @@
     }
 
     function isAnyBlockingModalOpen() {
-      const ids = ["savingLoadingModal", "cgShiftConfirmModal", "admShiftEditModal", "pdfReportModal"];
+      const ids = ["savingLoadingModal", "cgShiftConfirmModal", "admShiftEditModal", "admMedLogEditModal", "pdfReportModal"];
       return ids.some(function (id) {
         const el = document.getElementById(id);
         return el && !el.classList.contains("hidden");
@@ -6539,7 +7351,7 @@
 
       // 1) กรณีเปิดหน้า Admin ค้างไว้
       if (viewAdminEl && !viewAdminEl.classList.contains("hidden")) {
-        adminTabDirty = { users: true, access: true, patients: true, reports: true, shifts: true };
+        adminTabDirty = { users: true, access: true, patients: true, reports: true, shifts: true, meds: true };
         adminCaregiverViewDirty = true;
 
         if (currentAdminTab === "shifts") {
@@ -6547,6 +7359,10 @@
           renderAdminShiftCalendar();
           renderAdminShiftSummary();
           adminTabDirty.shifts = false;
+        } else if (currentAdminTab === "meds") {
+          renderAdminMedicationsList();
+          renderAdminMedLogs();
+          adminTabDirty.meds = false;
         } else if (currentAdminTab === "reports") {
           const prevFilter = (document.getElementById("admReportFilterPatient") || {}).value || "ALL";
           renderAdminReportsSection(newState.patients || [], newState.reports || []);
@@ -6575,10 +7391,14 @@
       else if (viewCaregiverEl && !viewCaregiverEl.classList.contains("hidden")) {
         caregiverHistoryDirty = true;
         caregiverShiftsDirty = true;
+        caregiverMedsDirty = true;
 
         if (currentCaregiverTab === "shifts") {
           renderCaregiverShiftsSection();
           caregiverShiftsDirty = false;
+        } else if (currentCaregiverTab === "meds") {
+          renderCaregiverMedLogs();
+          caregiverMedsDirty = false;
         } else if (currentCaregiverTab === "history") {
           renderCaregiverHistory();
           caregiverHistoryDirty = false;
