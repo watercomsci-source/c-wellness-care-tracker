@@ -1115,6 +1115,15 @@
           </button>
         </form>
 
+        <!-- รายการยาที่ใช้งานอยู่ของผู้ป่วย (เรียงตามช่วงเวลาทาน) -->
+        <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-100 space-y-2.5">
+          <div class="flex items-center justify-between">
+            <h3 class="text-xs font-bold text-emerald-800">🟢 รายการยาที่ใช้งานอยู่ (เรียงตามช่วงเวลาทาน)</h3>
+            <span id="cgActiveMedCount" class="text-[10px] px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 font-semibold">0 รายการ</span>
+          </div>
+          <div id="cgActiveMedList" class="space-y-2"></div>
+        </div>
+
         <!-- รายการให้ยาแยกเป็นรายวัน (Read-Only สำหรับพนักงาน) -->
         <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-100 space-y-3">
           <div class="flex items-center justify-between gap-2">
@@ -1283,6 +1292,15 @@
 
       <!-- แท็บญาติ 3: รายการให้ยาแยกเป็นรายวัน (Read-Only เฉพาะผู้ป่วยที่ผูกสิทธิ์ไว้) -->
       <div id="relSectionMeds" class="hidden space-y-4">
+        <!-- รายการยาที่ใช้งานอยู่ของผู้ป่วย (เรียงตามช่วงเวลาทาน) -->
+        <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-100 space-y-2.5">
+          <div class="flex items-center justify-between">
+            <h3 class="text-xs font-bold text-emerald-800">🟢 รายการยาที่ใช้งานอยู่ (เรียงตามช่วงเวลาทาน)</h3>
+            <span id="relActiveMedCount" class="text-[10px] px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 font-semibold">0 รายการ</span>
+          </div>
+          <div id="relActiveMedList" class="space-y-2"></div>
+        </div>
+
         <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-100 space-y-3">
           <div class="flex items-center justify-between gap-2">
             <div>
@@ -1773,6 +1791,51 @@
           </div>
 
           <div>
+            <label class="block text-xs font-medium text-slate-700 mb-1">เวลาทาน <span class="text-rose-500">*</span></label>
+            <select id="admMedMealTiming" required onchange="handleAdminMedTimingChange()" class="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-medium">
+              <option value="ก่อนอาหารเช้า">1. ก่อนอาหารเช้า</option>
+              <option value="พร้อมอาหารเช้า">2. พร้อมอาหารเช้า</option>
+              <option value="หลังอาหารเช้าทันที">3. หลังอาหารเช้าทันที</option>
+              <option value="หลังอาหารเช้า">4. หลังอาหารเช้า</option>
+              <option value="ก่อนอาหารกลางวัน">5. ก่อนอาหารกลางวัน</option>
+              <option value="พร้อมอาหารกลางวัน">6. พร้อมอาหารกลางวัน</option>
+              <option value="หลังอาหารกลางวันทันที">7. หลังอาหารกลางวันทันที</option>
+              <option value="หลังอาหารกลางวัน">8. หลังอาหารกลางวัน</option>
+              <option value="ก่อนอาหารเย็น">9. ก่อนอาหารเย็น</option>
+              <option value="พร้อมอาหารเย็น">10. พร้อมอาหารเย็น</option>
+              <option value="หลังอาหารเย็นทันที">11. หลังอาหารเย็นทันที</option>
+              <option value="ก่อนนอน">12. ก่อนนอน</option>
+              <option value="อื่น ๆ">13. อื่น ๆ (ระบุเพิ่มเติมและกำหนดลำดับเอง)</option>
+            </select>
+          </div>
+
+          <!-- ช่องกรอกเพิ่มเติม + กำหนดลำดับการแสดงผล เมื่อเลือก "อื่น ๆ" -->
+          <div id="admMedTimingOtherWrap" class="hidden bg-amber-50/70 border border-amber-200 rounded-xl p-3 space-y-2.5">
+            <div>
+              <label class="block text-xs font-medium text-amber-900 mb-1">ระบุเวลาทานเพิ่มเติม <span class="text-rose-500">*</span></label>
+              <input type="text" id="admMedTimingOther" placeholder="เช่น ทุก 6 ชั่วโมง, 14:00 น., เมื่อมีอาการปวด" class="w-full rounded-xl border border-amber-300 bg-white px-3 py-2 text-xs" />
+            </div>
+            <div>
+              <label class="block text-xs font-medium text-amber-900 mb-1">กำหนดลำดับการแสดงผลในรายการยาที่ใช้งานอยู่</label>
+              <select id="admMedSortOrder" class="w-full rounded-xl border border-amber-300 bg-white px-3 py-2 text-xs">
+                <option value="0.5">บนสุด (ก่อน "ก่อนอาหารเช้า")</option>
+                <option value="1.5">ถัดจาก "ก่อนอาหารเช้า"</option>
+                <option value="2.5">ถัดจาก "พร้อมอาหารเช้า"</option>
+                <option value="3.5">ถัดจาก "หลังอาหารเช้าทันที"</option>
+                <option value="4.5">ถัดจาก "หลังอาหารเช้า"</option>
+                <option value="5.5">ถัดจาก "ก่อนอาหารกลางวัน"</option>
+                <option value="6.5">ถัดจาก "พร้อมอาหารกลางวัน"</option>
+                <option value="7.5">ถัดจาก "หลังอาหารกลางวันทันที"</option>
+                <option value="8.5">ถัดจาก "หลังอาหารกลางวัน"</option>
+                <option value="9.5">ถัดจาก "ก่อนอาหารเย็น"</option>
+                <option value="10.5">ถัดจาก "พร้อมอาหารเย็น"</option>
+                <option value="11.5">ถัดจาก "หลังอาหารเย็นทันที"</option>
+                <option value="12.5" selected>ล่างสุด (ถัดจาก "ก่อนนอน")</option>
+              </select>
+            </div>
+          </div>
+
+          <div>
             <label class="block text-xs font-medium text-slate-700 mb-1">วิธีใช้ <span class="text-rose-500">*</span></label>
             <input type="text" id="admMedUsage" required placeholder="เช่น รับประทานหลังอาหาร เช้า-เย็น" class="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs" />
           </div>
@@ -1789,10 +1852,19 @@
             💾 บันทึกข้อมูลยา
           </button>
 
-          <!-- รายการยาที่ตั้งไว้ของผู้ป่วยคนนี้ -->
-          <div class="pt-2 border-t border-slate-100 space-y-2">
-            <h3 class="text-xs font-semibold text-slate-600">รายการยาของผู้ป่วยที่เลือก</h3>
+          <!-- รายการยาที่ใช้งานอยู่ เรียงตามช่วงเวลาทาน -->
+          <div class="pt-3 border-t border-slate-100 space-y-2">
+            <div class="flex items-center justify-between">
+              <h3 class="text-xs font-bold text-emerald-800">🟢 รายการยาที่ใช้งานอยู่ (เรียงตามช่วงเวลาทาน)</h3>
+              <span id="admActiveMedCount" class="text-[10px] px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 font-semibold">0 รายการ</span>
+            </div>
             <div id="admMedList" class="space-y-2"></div>
+          </div>
+
+          <!-- รายการยาที่หยุดใช้ชั่วคราว (แสดงเฉพาะเมื่อมี) -->
+          <div id="admInactiveMedWrap" class="hidden pt-2 border-t border-slate-100 space-y-2">
+            <h3 class="text-xs font-semibold text-slate-500">⚪ รายการยาที่หยุดใช้ชั่วคราว</h3>
+            <div id="admInactiveMedList" class="space-y-2"></div>
           </div>
         </form>
 
@@ -6215,49 +6287,138 @@
       renderAdminMedLogs();
     }
 
+    const STANDARD_MEAL_TIMINGS = [
+      "ก่อนอาหารเช้า",
+      "พร้อมอาหารเช้า",
+      "หลังอาหารเช้าทันที",
+      "หลังอาหารเช้า",
+      "ก่อนอาหารกลางวัน",
+      "พร้อมอาหารกลางวัน",
+      "หลังอาหารกลางวันทันที",
+      "หลังอาหารกลางวัน",
+      "ก่อนอาหารเย็น",
+      "พร้อมอาหารเย็น",
+      "หลังอาหารเย็นทันที",
+      "ก่อนนอน"
+    ];
+
+    function getMedicationSortOrder(m) {
+      if (!m) return 99;
+      const rawOrder = m.sort_order !== undefined && m.sort_order !== null ? String(m.sort_order).trim() : "";
+      if (rawOrder !== "" && !isNaN(Number(rawOrder))) {
+        return Number(rawOrder);
+      }
+      const idx = STANDARD_MEAL_TIMINGS.indexOf(String(m.meal_timing || "").trim());
+      return idx !== -1 ? (idx + 1) : 99;
+    }
+
+    function sortMedicationsByMealTiming(meds) {
+      return (meds || []).slice().sort(function (a, b) {
+        const diff = getMedicationSortOrder(a) - getMedicationSortOrder(b);
+        if (diff !== 0) return diff;
+        return String(a.med_name || "").localeCompare(String(b.med_name || ""), "th");
+      });
+    }
+
+    function handleAdminMedTimingChange() {
+      const sel = document.getElementById("admMedMealTiming");
+      const wrap = document.getElementById("admMedTimingOtherWrap");
+      const otherInput = document.getElementById("admMedTimingOther");
+      if (!sel || !wrap) return;
+      const isOther = sel.value === "อื่น ๆ";
+      wrap.classList.toggle("hidden", !isOther);
+      if (otherInput) {
+        otherInput.required = isOther;
+      }
+    }
+
     function renderAdminMedicationsList() {
       const patId = document.getElementById("admMedPatientSelect").value;
       const listEl = document.getElementById("admMedList");
+      const countEl = document.getElementById("admActiveMedCount");
+      const inactiveWrap = document.getElementById("admInactiveMedWrap");
+      const inactiveListEl = document.getElementById("admInactiveMedList");
       if (!listEl) return;
 
       const allMeds = (appState && appState.patientMedications) || [];
-      const meds = patId ? allMeds.filter(function (m) { return m.patient_id === patId; }) : [];
+      const patMeds = patId ? allMeds.filter(function (m) { return m.patient_id === patId; }) : [];
+      const activeMeds = sortMedicationsByMealTiming(patMeds.filter(function (m) {
+        return String(m.status || "ACTIVE").toUpperCase() === "ACTIVE";
+      }));
+      const inactiveMeds = sortMedicationsByMealTiming(patMeds.filter(function (m) {
+        return String(m.status || "ACTIVE").toUpperCase() !== "ACTIVE";
+      }));
 
+      if (countEl) countEl.textContent = `${activeMeds.length} รายการ`;
       listEl.innerHTML = "";
+
       if (!patId) {
         listEl.innerHTML = '<p class="text-xs text-slate-400 text-center py-3">กรุณาเลือกผู้ป่วยด้านบน</p>';
-        return;
-      }
-      if (meds.length === 0) {
-        listEl.innerHTML = '<p class="text-xs text-slate-400 text-center py-3 bg-slate-50 rounded-xl">ยังไม่มีรายการยาสำหรับผู้ป่วยรายนี้</p>';
+        if (inactiveWrap) inactiveWrap.classList.add("hidden");
         return;
       }
 
-      const frag = document.createDocumentFragment();
-      meds.forEach(function (m) {
-        const isAct = String(m.status || "ACTIVE").toUpperCase() === "ACTIVE";
-        const card = document.createElement("div");
-        card.className = "bg-slate-50 rounded-xl p-3 border border-slate-200 flex items-center justify-between gap-2 text-xs";
-        card.innerHTML = `
-          <div class="space-y-0.5">
-            <div class="flex items-center gap-1.5">
-              <span class="font-bold text-slate-800">💊 ${escapeHtml(m.med_name)}</span>
-              <span class="text-[10px] px-2 py-0.5 rounded-full font-semibold ${isAct ? "bg-emerald-100 text-emerald-800" : "bg-slate-200 text-slate-600"}">${isAct ? "ใช้งาน" : "หยุดใช้"}</span>
+      if (activeMeds.length === 0) {
+        listEl.innerHTML = '<p class="text-xs text-slate-400 text-center py-3 bg-slate-50 rounded-xl">ยังไม่มีรายการยาที่ใช้งานอยู่สำหรับผู้ป่วยรายนี้</p>';
+      } else {
+        const frag = document.createDocumentFragment();
+        activeMeds.forEach(function (m, idx) {
+          const timingBadge = m.meal_timing
+            ? `<span class="inline-flex items-center px-2 py-0.5 rounded-md bg-emerald-100 text-emerald-800 font-semibold text-[10px]">🕒 ${escapeHtml(m.meal_timing)}</span>`
+            : `<span class="inline-flex items-center px-2 py-0.5 rounded-md bg-slate-100 text-slate-500 text-[10px]">ไม่ระบุเวลาทาน</span>`;
+          const card = document.createElement("div");
+          card.className = "bg-emerald-50/40 rounded-xl p-3 border border-emerald-200/80 flex items-center justify-between gap-2 text-xs";
+          card.innerHTML = `
+            <div class="space-y-0.5">
+              <div class="flex flex-wrap items-center gap-1.5">
+                <span class="text-[10px] font-bold w-5 h-5 rounded-full bg-emerald-600 text-white inline-flex items-center justify-center">${idx + 1}</span>
+                ${timingBadge}
+              </div>
+              <p class="font-bold text-slate-800 pt-0.5">💊 ${escapeHtml(m.med_name)} <span class="text-pink-700 font-semibold">(${escapeHtml(m.dosage)})</span></p>
+              <p class="text-[11px] text-slate-500">วิธีใช้: ${escapeHtml(m.usage_instruction)}</p>
             </div>
-            <p class="text-[11px] text-pink-700 font-semibold">จำนวน/ขนาด: ${escapeHtml(m.dosage)}</p>
-            <p class="text-[11px] text-slate-500">วิธีใช้: ${escapeHtml(m.usage_instruction)}</p>
-          </div>
-          <button
-            type="button"
-            onclick='editAdminMedication(${JSON.stringify(m).replace(/'/g, "&#39;")})'
-            class="px-2.5 py-1.5 rounded-lg bg-sky-50 hover:bg-sky-100 text-sky-700 font-semibold text-[11px] shrink-0"
-          >
-            แก้ไข
-          </button>
-        `;
-        frag.appendChild(card);
-      });
-      listEl.appendChild(frag);
+            <button
+              type="button"
+              onclick='editAdminMedication(${JSON.stringify(m).replace(/'/g, "&#39;")})'
+              class="px-2.5 py-1.5 rounded-lg bg-white hover:bg-sky-50 text-sky-700 border border-sky-200 font-semibold text-[11px] shrink-0"
+            >
+              แก้ไข
+            </button>
+          `;
+          frag.appendChild(card);
+        });
+        listEl.appendChild(frag);
+      }
+
+      if (inactiveWrap && inactiveListEl) {
+        if (inactiveMeds.length === 0) {
+          inactiveWrap.classList.add("hidden");
+          inactiveListEl.innerHTML = "";
+        } else {
+          inactiveWrap.classList.remove("hidden");
+          inactiveListEl.innerHTML = "";
+          const iFrag = document.createDocumentFragment();
+          inactiveMeds.forEach(function (m) {
+            const card = document.createElement("div");
+            card.className = "bg-slate-50 rounded-xl p-2.5 border border-slate-200 flex items-center justify-between gap-2 text-xs opacity-80";
+            card.innerHTML = `
+              <div class="space-y-0.5">
+                <p class="font-semibold text-slate-700">💊 ${escapeHtml(m.med_name)} (${escapeHtml(m.dosage)})</p>
+                <p class="text-[10px] text-slate-400">เวลาทาน: ${escapeHtml(m.meal_timing || "-")} | วิธีใช้: ${escapeHtml(m.usage_instruction)}</p>
+              </div>
+              <button
+                type="button"
+                onclick='editAdminMedication(${JSON.stringify(m).replace(/'/g, "&#39;")})'
+                class="px-2.5 py-1 rounded-lg bg-white text-sky-700 border border-slate-200 font-semibold text-[11px] shrink-0"
+              >
+                แก้ไข
+              </button>
+            `;
+            iFrag.appendChild(card);
+          });
+          inactiveListEl.appendChild(iFrag);
+        }
+      }
     }
 
     function editAdminMedication(m) {
@@ -6267,6 +6428,25 @@
       document.getElementById("admMedDosage").value = m.dosage || "";
       document.getElementById("admMedUsage").value = m.usage_instruction || "";
       document.getElementById("admMedStatus").value = m.status || "ACTIVE";
+
+      const timingVal = String(m.meal_timing || "").trim();
+      const timingSel = document.getElementById("admMedMealTiming");
+      const otherInput = document.getElementById("admMedTimingOther");
+      const orderSel = document.getElementById("admMedSortOrder");
+
+      if (!timingVal || STANDARD_MEAL_TIMINGS.indexOf(timingVal) !== -1) {
+        timingSel.value = timingVal || "ก่อนอาหารเช้า";
+        otherInput.value = "";
+        orderSel.value = "12.5";
+      } else {
+        timingSel.value = "อื่น ๆ";
+        otherInput.value = timingVal;
+        const ord = String(m.sort_order || "12.5").trim();
+        const hasOpt = Array.from(orderSel.options).some(function (o) { return o.value === ord; });
+        orderSel.value = hasOpt ? ord : "12.5";
+      }
+      handleAdminMedTimingChange();
+
       document.getElementById("admMedSubmitBtn").textContent = "💾 อัปเดตข้อมูลยา";
       window.scrollTo({ top: 0, behavior: "smooth" });
     }
@@ -6277,6 +6457,10 @@
       document.getElementById("admMedDosage").value = "";
       document.getElementById("admMedUsage").value = "";
       document.getElementById("admMedStatus").value = "ACTIVE";
+      document.getElementById("admMedMealTiming").value = "ก่อนอาหารเช้า";
+      document.getElementById("admMedTimingOther").value = "";
+      document.getElementById("admMedSortOrder").value = "12.5";
+      handleAdminMedTimingChange();
       document.getElementById("admMedSubmitBtn").textContent = "💾 บันทึกข้อมูลยา";
     }
 
@@ -6288,6 +6472,21 @@
       const dosage = document.getElementById("admMedDosage").value.trim();
       const usageInstruction = document.getElementById("admMedUsage").value.trim();
       const status = document.getElementById("admMedStatus").value;
+
+      const selectedTiming = document.getElementById("admMedMealTiming").value;
+      let finalMealTiming = selectedTiming;
+      let finalSortOrder = "";
+      if (selectedTiming === "อื่น ๆ") {
+        finalMealTiming = document.getElementById("admMedTimingOther").value.trim();
+        if (!finalMealTiming) {
+          showGlobalAlert("กรุณาระบุเวลาทานเพิ่มเติมในช่อง อื่น ๆ", "error");
+          return;
+        }
+        finalSortOrder = document.getElementById("admMedSortOrder").value || "12.5";
+      } else {
+        const stdIdx = STANDARD_MEAL_TIMINGS.indexOf(selectedTiming);
+        finalSortOrder = stdIdx !== -1 ? String(stdIdx + 1) : "12.5";
+      }
 
       if (!patientId || !medName || !dosage || !usageInstruction) {
         showGlobalAlert("กรุณากรอกข้อมูลยาให้ครบถ้วน", "error");
@@ -6304,7 +6503,9 @@
           med_name: medName,
           dosage: dosage,
           usage_instruction: usageInstruction,
-          status: status
+          status: status,
+          meal_timing: finalMealTiming,
+          sort_order: finalSortOrder
         });
 
         if (res.status === "success") {
@@ -6462,30 +6663,70 @@
       const patId = document.getElementById("cgMedPatientSelect").value;
       const medSel = document.getElementById("cgMedSelect");
       const infoBox = document.getElementById("cgSelectedMedInfo");
+      const activeListEl = document.getElementById("cgActiveMedList");
+      const activeCountEl = document.getElementById("cgActiveMedCount");
       infoBox.classList.add("hidden");
 
       const allMeds = (appState && appState.patientMedications) || [];
-      const meds = patId ? allMeds.filter(function (m) {
+      const meds = patId ? sortMedicationsByMealTiming(allMeds.filter(function (m) {
         return m.patient_id === patId && String(m.status || "ACTIVE").toUpperCase() === "ACTIVE";
-      }) : [];
+      })) : [];
+
+      if (activeCountEl) activeCountEl.textContent = `${meds.length} รายการ`;
 
       if (!patId) {
         medSel.innerHTML = '<option value="">-- กรุณาเลือกผู้ป่วยก่อน --</option>';
+        if (activeListEl) activeListEl.innerHTML = '<p class="text-xs text-slate-400 text-center py-2">กรุณาเลือกผู้ป่วยด้านบน</p>';
       } else if (meds.length === 0) {
         medSel.innerHTML = '<option value="">-- แอดมินยังไม่ได้เพิ่มรายการยาสำหรับผู้ป่วยรายนี้ --</option>';
+        if (activeListEl) activeListEl.innerHTML = '<p class="text-xs text-slate-400 text-center py-2 bg-slate-50 rounded-xl">ยังไม่มีรายการยาที่ใช้งานอยู่</p>';
       } else {
         medSel.innerHTML = '<option value="">-- เลือกรายการยา --</option>';
         const frag = document.createDocumentFragment();
-        meds.forEach(function (m) {
+        const listFrag = document.createDocumentFragment();
+        meds.forEach(function (m, idx) {
+          const timingTxt = m.meal_timing ? `[${m.meal_timing}] ` : "";
           const opt = document.createElement("option");
           opt.value = m.med_id;
-          opt.textContent = `${m.med_name} (${m.dosage})`;
+          opt.textContent = `${timingTxt}${m.med_name} (${m.dosage})`;
           frag.appendChild(opt);
+
+          if (activeListEl) {
+            const card = document.createElement("div");
+            card.className = "bg-emerald-50/40 rounded-xl p-2.5 border border-emerald-200/80 flex items-center justify-between gap-2 text-xs";
+            card.innerHTML = `
+              <div class="space-y-0.5">
+                <div class="flex flex-wrap items-center gap-1.5">
+                  <span class="text-[10px] font-bold w-5 h-5 rounded-full bg-emerald-600 text-white inline-flex items-center justify-center">${idx + 1}</span>
+                  <span class="inline-flex items-center px-2 py-0.5 rounded-md bg-emerald-100 text-emerald-800 font-semibold text-[10px]">🕒 ${escapeHtml(m.meal_timing || "ไม่ระบุเวลาทาน")}</span>
+                </div>
+                <p class="font-bold text-slate-800 pt-0.5">💊 ${escapeHtml(m.med_name)} <span class="text-pink-700 font-semibold">(${escapeHtml(m.dosage)})</span></p>
+                <p class="text-[11px] text-slate-500">วิธีใช้: ${escapeHtml(m.usage_instruction)}</p>
+              </div>
+              <button type="button" onclick="quickSelectCaregiverMed('${escapeHtml(m.med_id)}')" class="px-2.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-[10px] shrink-0">
+                เลือกยานี้
+              </button>
+            `;
+            listFrag.appendChild(card);
+          }
         });
         medSel.appendChild(frag);
+        if (activeListEl) {
+          activeListEl.innerHTML = "";
+          activeListEl.appendChild(listFrag);
+        }
       }
 
       renderCaregiverMedLogs();
+    }
+
+    function quickSelectCaregiverMed(medId) {
+      const medSel = document.getElementById("cgMedSelect");
+      if (medSel) {
+        medSel.value = medId;
+        handleCaregiverMedSelectChange();
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      }
     }
 
     function handleCaregiverMedSelectChange() {
@@ -6502,6 +6743,7 @@
       infoBox.classList.remove("hidden");
       infoBox.innerHTML = `
         <p class="font-bold text-pink-900">💊 ${escapeHtml(found.med_name)}</p>
+        <p class="text-emerald-800 font-semibold"><b>🕒 เวลาทาน:</b> ${escapeHtml(found.meal_timing || "-")}</p>
         <p class="text-slate-700"><b>จำนวน (ขนาด):</b> ${escapeHtml(found.dosage)}</p>
         <p class="text-slate-700"><b>วิธีใช้:</b> ${escapeHtml(found.usage_instruction)}</p>
       `;
@@ -6583,13 +6825,45 @@
       const dateFilter = (document.getElementById("relMedLogFilterDate") || {}).value || "";
       const patients = (appState && appState.patients) || [];
       const isAllowed = patId && patients.some(function (p) { return p.patient_id === patId; });
+      const activeListEl = document.getElementById("relActiveMedList");
+      const activeCountEl = document.getElementById("relActiveMedCount");
 
       if (!isAllowed) {
+        if (activeCountEl) activeCountEl.textContent = "0 รายการ";
+        if (activeListEl) activeListEl.innerHTML = '<p class="text-xs text-slate-400 text-center py-2">ยังไม่มีรายชื่อผู้ป่วยที่ผูกสิทธิ์ไว้</p>';
         renderDailyMedicationLogs([], "relMedLogsContainer", {
           canEdit: false,
           emptyText: "ยังไม่มีรายชื่อผู้ป่วยที่ผูกสิทธิ์กับบัญชีของคุณ"
         });
         return;
+      }
+
+      // แสดงรายการยาที่ใช้งานอยู่ของผู้ป่วยเรียงตามช่วงเวลาทาน (Read-Only)
+      const activeMeds = sortMedicationsByMealTiming(((appState && appState.patientMedications) || []).filter(function (m) {
+        return m.patient_id === patId && String(m.status || "ACTIVE").toUpperCase() === "ACTIVE";
+      }));
+      if (activeCountEl) activeCountEl.textContent = `${activeMeds.length} รายการ`;
+      if (activeListEl) {
+        if (activeMeds.length === 0) {
+          activeListEl.innerHTML = '<p class="text-xs text-slate-400 text-center py-2 bg-slate-50 rounded-xl">ยังไม่มีรายการยาประจำที่ใช้งานอยู่</p>';
+        } else {
+          const frag = document.createDocumentFragment();
+          activeMeds.forEach(function (m, idx) {
+            const card = document.createElement("div");
+            card.className = "bg-emerald-50/40 rounded-xl p-2.5 border border-emerald-200/80 text-xs space-y-0.5";
+            card.innerHTML = `
+              <div class="flex flex-wrap items-center gap-1.5">
+                <span class="text-[10px] font-bold w-5 h-5 rounded-full bg-emerald-600 text-white inline-flex items-center justify-center">${idx + 1}</span>
+                <span class="inline-flex items-center px-2 py-0.5 rounded-md bg-emerald-100 text-emerald-800 font-semibold text-[10px]">🕒 ${escapeHtml(m.meal_timing || "ไม่ระบุเวลาทาน")}</span>
+              </div>
+              <p class="font-bold text-slate-800 pt-0.5">💊 ${escapeHtml(m.med_name)} <span class="text-pink-700 font-semibold">(${escapeHtml(m.dosage)})</span></p>
+              <p class="text-[11px] text-slate-500">วิธีใช้: ${escapeHtml(m.usage_instruction)}</p>
+            `;
+            frag.appendChild(card);
+          });
+          activeListEl.innerHTML = "";
+          activeListEl.appendChild(frag);
+        }
       }
 
       const allLogs = (appState && appState.medicationLogs) || [];
