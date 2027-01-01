@@ -1028,8 +1028,9 @@
 
           <!-- คำอธิบายสีและช่องแบ่ง Day / Night -->
           <div class="flex flex-wrap items-center justify-between gap-2 text-[10px] text-slate-600 px-1">
-            <div class="flex items-center gap-2.5">
-              <span class="inline-flex items-center gap-1"><span class="w-3 h-3 rounded bg-emerald-500 inline-block"></span> ว่าง (จองได้)</span>
+            <div class="flex flex-wrap items-center gap-2.5">
+              <span class="inline-flex items-center gap-1"><span class="w-3 h-3 rounded bg-emerald-500 inline-block"></span> ว่าง (กดเลือก)</span>
+              <span class="inline-flex items-center gap-1"><span class="w-3 h-3 rounded bg-sky-500 inline-block"></span> เลือกไว้รอบันทึก</span>
               <span class="inline-flex items-center gap-1"><span class="w-3 h-3 rounded bg-rose-500 inline-block"></span> จองแล้ว</span>
               <span class="inline-flex items-center gap-1"><span class="w-3 h-3 rounded bg-slate-200 inline-block"></span> ปิดจอง</span>
             </div>
@@ -1041,6 +1042,27 @@
             <div class="text-rose-500">อา</div><div>จ</div><div>อ</div><div>พ</div><div>พฤ</div><div>ศ</div><div class="text-sky-600">ส</div>
           </div>
           <div id="cgShiftCalendarGrid" class="grid grid-cols-7 gap-1"></div>
+
+          <!-- แถบสรุปเวรที่เลือกไว้หลายรายการและปุ่มกดบันทึก -->
+          <div id="cgSelectedShiftsBar" class="hidden rounded-2xl bg-sky-50 border-2 border-sky-300 p-3.5 space-y-2.5 shadow-sm">
+            <div class="flex items-center justify-between gap-2">
+              <div>
+                <p class="text-xs font-bold text-sky-900">✅ เวรที่เลือกไว้รอบันทึก</p>
+                <p id="cgSelectedShiftsCountText" class="text-[11px] font-semibold text-sky-700">เลือกไว้ 0 เวร (0 วัน)</p>
+              </div>
+              <button type="button" onclick="clearSelectedShiftSlots()" class="px-2.5 py-1 rounded-lg bg-white hover:bg-rose-50 text-rose-600 border border-rose-200 text-[11px] font-semibold transition">
+                ล้างที่เลือก
+              </button>
+            </div>
+            <div id="cgSelectedShiftsChips" class="flex flex-wrap gap-1.5 max-h-32 overflow-y-auto"></div>
+            <button
+              type="button"
+              onclick="openCgShiftConfirmModalBatch()"
+              class="w-full py-2.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs shadow-md transition"
+            >
+              💾 บันทึกการจอง CF เวรทั้งหมดที่เลือก
+            </button>
+          </div>
         </div>
 
         <!-- สรุปเวรที่ตนเองจองไว้ -->
@@ -5146,7 +5168,10 @@
       renderCaregiverMyShiftsSummary();
     }
 
+    let selectedShiftSlotsMap = {};
+
     function handleCaregiverShiftPatientChange() {
+      selectedShiftSlotsMap = {};
       const patId = document.getElementById("cgShiftPatientSelect").value;
       const cfg = getShiftConfigByPatientId(patId);
       if (cfg && cfg.start_date) {
@@ -5157,6 +5182,7 @@
         }
       }
       renderCaregiverShiftCalendar();
+      renderSelectedShiftSlotsBar();
       renderCaregiverMyShiftsSummary();
     }
 
@@ -5231,16 +5257,25 @@
         cell.appendChild(headerDiv);
 
         // Top half: DAY
+        const daySelKey = `${patientId}|${dateStr}|DAY`;
+        if (dayBk && selectedShiftSlotsMap[daySelKey]) {
+          delete selectedShiftSlotsMap[daySelKey];
+        }
+        const isDaySelected = (mode === "caregiver") && Boolean(selectedShiftSlotsMap[daySelKey]);
         const dayBtn = document.createElement("button");
         dayBtn.type = "button";
         if (dayBk) {
           dayBtn.className = "flex-1 w-full text-[9px] font-semibold leading-none px-0.5 truncate bg-rose-500 text-white hover:bg-rose-600 transition border-b border-white/40";
           dayBtn.textContent = "D:" + (dayBk.caregiver_nickname || dayBk.caregiver_name || "จองแล้ว");
           dayBtn.title = `Day: ${dayBk.caregiver_name || ""} (${dayBk.caregiver_nickname || ""})`;
+        } else if (isDaySelected && inOpenRange) {
+          dayBtn.className = "flex-1 w-full text-[9px] font-bold leading-none px-0.5 bg-sky-500 text-white hover:bg-sky-600 transition border-b border-white/40 cursor-pointer";
+          dayBtn.textContent = "✓ D";
+          dayBtn.title = "เลือกเวร Day ไว้แล้ว — กดอีกครั้งเพื่อยกเลิก";
         } else if (inOpenRange) {
           dayBtn.className = "flex-1 w-full text-[9px] font-semibold leading-none px-0.5 bg-emerald-500 text-white hover:bg-emerald-600 transition border-b border-white/40 cursor-pointer";
           dayBtn.textContent = "D:ว่าง";
-          dayBtn.title = "Day ว่าง — กดเพื่อจอง";
+          dayBtn.title = "Day ว่าง — กดเพื่อเลือก";
         } else {
           dayBtn.className = "flex-1 w-full text-[9px] leading-none px-0.5 bg-slate-100 text-slate-400 border-b border-slate-200 " + (mode === "admin" ? "hover:bg-slate-200 cursor-pointer" : "cursor-default");
           dayBtn.textContent = "D:-";
@@ -5259,16 +5294,25 @@
         cell.appendChild(dayBtn);
 
         // Bottom half: NIGHT
+        const nightSelKey = `${patientId}|${dateStr}|NIGHT`;
+        if (nightBk && selectedShiftSlotsMap[nightSelKey]) {
+          delete selectedShiftSlotsMap[nightSelKey];
+        }
+        const isNightSelected = (mode === "caregiver") && Boolean(selectedShiftSlotsMap[nightSelKey]);
         const nightBtn = document.createElement("button");
         nightBtn.type = "button";
         if (nightBk) {
           nightBtn.className = "flex-1 w-full text-[9px] font-semibold leading-none px-0.5 truncate bg-rose-600 text-white hover:bg-rose-700 transition";
           nightBtn.textContent = "N:" + (nightBk.caregiver_nickname || nightBk.caregiver_name || "จองแล้ว");
           nightBtn.title = `Night: ${nightBk.caregiver_name || ""} (${nightBk.caregiver_nickname || ""})`;
+        } else if (isNightSelected && inOpenRange) {
+          nightBtn.className = "flex-1 w-full text-[9px] font-bold leading-none px-0.5 bg-sky-600 text-white hover:bg-sky-700 transition cursor-pointer";
+          nightBtn.textContent = "✓ N";
+          nightBtn.title = "เลือกเวร Night ไว้แล้ว — กดอีกครั้งเพื่อยกเลิก";
         } else if (inOpenRange) {
           nightBtn.className = "flex-1 w-full text-[9px] font-semibold leading-none px-0.5 bg-emerald-600 text-white hover:bg-emerald-700 transition cursor-pointer";
           nightBtn.textContent = "N:ว่าง";
-          nightBtn.title = "Night ว่าง — กดเพื่อจอง";
+          nightBtn.title = "Night ว่าง — กดเพื่อเลือก";
         } else {
           nightBtn.className = "flex-1 w-full text-[9px] leading-none px-0.5 bg-slate-200/70 text-slate-400 " + (mode === "admin" ? "hover:bg-slate-300 cursor-pointer" : "cursor-default");
           nightBtn.textContent = "N:-";
@@ -5290,6 +5334,9 @@
       }
 
       gridEl.appendChild(frag);
+      if (mode === "caregiver") {
+        renderSelectedShiftSlotsBar();
+      }
     }
 
     function handleCaregiverClickShiftSlot(patientId, dateStr, clickedSlot, inOpenRange, isFullDayOnly, dayBk, nightBk) {
@@ -5304,7 +5351,16 @@
           showGlobalAlert(`วันที่ ${formatYmdToThaiShort(dateStr)} มีการจองแล้ว (${who}) หากต้องการเปลี่ยนแปลงกรุณาแจ้งแอดมิน`, "error");
           return;
         }
-        openCgShiftConfirmModal(patientId, dateStr, "BOTH");
+        const dayKey = `${patientId}|${dateStr}|DAY`;
+        const nightKey = `${patientId}|${dateStr}|NIGHT`;
+        if (selectedShiftSlotsMap[dayKey] && selectedShiftSlotsMap[nightKey]) {
+          delete selectedShiftSlotsMap[dayKey];
+          delete selectedShiftSlotsMap[nightKey];
+        } else {
+          selectedShiftSlotsMap[dayKey] = { patient_id: patientId, shift_date: dateStr, shift_type: "DAY" };
+          selectedShiftSlotsMap[nightKey] = { patient_id: patientId, shift_date: dateStr, shift_type: "NIGHT" };
+        }
+        renderCaregiverShiftCalendar();
         return;
       }
 
@@ -5315,28 +5371,108 @@
         return;
       }
 
-      openCgShiftConfirmModal(patientId, dateStr, clickedSlot);
+      const key = `${patientId}|${dateStr}|${clickedSlot}`;
+      if (selectedShiftSlotsMap[key]) {
+        delete selectedShiftSlotsMap[key];
+      } else {
+        selectedShiftSlotsMap[key] = { patient_id: patientId, shift_date: dateStr, shift_type: clickedSlot };
+      }
+      renderCaregiverShiftCalendar();
     }
 
-    function openCgShiftConfirmModal(patientId, dateStr, shiftType) {
+    function getSelectedShiftSlotsForCurrentPatient() {
+      const patId = (document.getElementById("cgShiftPatientSelect") || {}).value || "";
+      if (!patId) return [];
+      return Object.keys(selectedShiftSlotsMap)
+        .map(function (k) { return selectedShiftSlotsMap[k]; })
+        .filter(function (item) { return item && item.patient_id === patId; })
+        .sort(function (a, b) {
+          if (a.shift_date !== b.shift_date) return a.shift_date < b.shift_date ? -1 : 1;
+          return a.shift_type === "DAY" ? -1 : 1;
+        });
+    }
+
+    function removeSelectedShiftSlot(patientId, dateStr, shiftType) {
+      const cfg = getShiftConfigByPatientId(patientId);
+      const isFullDayOnly = cfg && String(cfg.booking_mode || "").toUpperCase() === "FULL_DAY_ONLY";
+      if (isFullDayOnly) {
+        delete selectedShiftSlotsMap[`${patientId}|${dateStr}|DAY`];
+        delete selectedShiftSlotsMap[`${patientId}|${dateStr}|NIGHT`];
+      } else {
+        delete selectedShiftSlotsMap[`${patientId}|${dateStr}|${shiftType}`];
+      }
+      renderCaregiverShiftCalendar();
+    }
+
+    function clearSelectedShiftSlots() {
+      selectedShiftSlotsMap = {};
+      renderCaregiverShiftCalendar();
+    }
+
+    function renderSelectedShiftSlotsBar() {
+      const bar = document.getElementById("cgSelectedShiftsBar");
+      const countEl = document.getElementById("cgSelectedShiftsCountText");
+      const chipsEl = document.getElementById("cgSelectedShiftsChips");
+      if (!bar || !countEl || !chipsEl) return;
+
+      const selectedList = getSelectedShiftSlotsForCurrentPatient();
+      if (selectedList.length === 0) {
+        bar.classList.add("hidden");
+        chipsEl.innerHTML = "";
+        return;
+      }
+
+      bar.classList.remove("hidden");
+      countEl.textContent = `เลือกไว้ ${selectedList.length} เวร (${formatShiftDays(selectedList.length)} วัน)`;
+      chipsEl.innerHTML = selectedList.map(function (item) {
+        const icon = item.shift_type === "DAY" ? "☀️ Day" : "🌙 Night";
+        return `
+          <span class="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-white border border-sky-200 text-[11px] font-semibold text-sky-900 shadow-xs">
+            <span>${escapeHtml(formatYmdToThaiShort(item.shift_date))} ${icon}</span>
+            <button type="button" onclick="removeSelectedShiftSlot('${escapeHtml(item.patient_id)}','${escapeHtml(item.shift_date)}','${escapeHtml(item.shift_type)}')" class="text-rose-500 hover:text-rose-700 font-bold ml-0.5">✕</button>
+          </span>
+        `;
+      }).join("");
+    }
+
+    function openCgShiftConfirmModalBatch() {
+      const patId = (document.getElementById("cgShiftPatientSelect") || {}).value || "";
+      const selectedList = getSelectedShiftSlotsForCurrentPatient();
+      if (!patId || selectedList.length === 0) {
+        showGlobalAlert("กรุณากดเลือกอย่างน้อย 1 เวรในปฏิทินก่อนกดบันทึก", "error");
+        return;
+      }
+
       const patients = (appState && appState.patients) || [];
-      const pat = patients.find(function (p) { return p.patient_id === patientId; });
-      const patName = pat ? pat.full_name : patientId;
-      const shiftLabel = shiftType === "BOTH"
-        ? "☀️+🌙 ทั้งวัน (เวร Day และ เวร Night)"
-        : (shiftType === "DAY" ? "☀️ เวรกลางวัน (Day)" : "🌙 เวรกลางคืน (Night)");
+      const pat = patients.find(function (p) { return p.patient_id === patId; });
+      const patName = pat ? pat.full_name : patId;
 
       pendingCaregiverShiftBooking = {
-        patient_id: patientId,
-        shift_date: dateStr,
-        shift_type: shiftType
+        patient_id: patId,
+        items: selectedList.map(function (x) {
+          return { shift_date: x.shift_date, shift_type: x.shift_type };
+        })
       };
 
+      const itemsListHtml = selectedList.map(function (x) {
+        const badge = x.shift_type === "DAY"
+          ? '<span class="px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 font-semibold text-[10px]">☀️ Day</span>'
+          : '<span class="px-1.5 py-0.5 rounded bg-indigo-100 text-indigo-800 font-semibold text-[10px]">🌙 Night</span>';
+        return `<div class="flex items-center justify-between py-1 border-b border-emerald-100 last:border-0 text-[11px]">
+          <span class="font-semibold text-slate-700">📅 ${escapeHtml(formatYmdToThaiShort(x.shift_date))}</span>
+          ${badge}
+        </div>`;
+      }).join("");
+
       document.getElementById("cgShiftConfirmDetails").innerHTML = `
-        <div class="bg-emerald-50/70 rounded-xl p-3 border border-emerald-200 space-y-1.5">
-          <p><span class="text-slate-500">คนไข้:</span> <b class="text-slate-800">${escapeHtml(patName)}</b></p>
-          <p><span class="text-slate-500">วันที่:</span> <b class="text-slate-800">${escapeHtml(formatYmdToThaiShort(dateStr))} (${escapeHtml(dateStr)})</b></p>
-          <p><span class="text-slate-500">ช่วงเวร:</span> <b class="text-emerald-700">${escapeHtml(shiftLabel)}</b></p>
+        <div class="bg-emerald-50/70 rounded-xl p-3 border border-emerald-200 space-y-2">
+          <div class="flex items-center justify-between border-b border-emerald-200 pb-1.5">
+            <span class="font-bold text-slate-800">คนไข้: ${escapeHtml(patName)}</span>
+            <span class="text-[11px] font-bold text-emerald-700">${selectedList.length} เวร (${formatShiftDays(selectedList.length)} วัน)</span>
+          </div>
+          <div class="max-h-40 overflow-y-auto pr-1">
+            ${itemsListHtml}
+          </div>
         </div>
       `;
       document.getElementById("cgShiftConfirmModal").classList.remove("hidden");
@@ -5355,11 +5491,12 @@
       }, pendingCaregiverShiftBooking);
 
       closeCgShiftConfirmModal();
-      showSavingModal("save", "กรุณารอสักครู่ ระบบกำลังบันทึกการจอง CF เวรของคุณ...");
+      showSavingModal("save", "กรุณารอสักครู่ ระบบกำลังบันทึกการจอง CF เวรทั้งหมดที่เลือก...");
 
       try {
         const res = await postToGas(payload);
         if (res.status === "success") {
+          selectedShiftSlotsMap = {};
           showGlobalAlert("✅ " + res.message, "success");
           showSaveSuccessModal("จอง CF เวรเรียบร้อย", res.message);
           appState = res.data;
@@ -5367,6 +5504,7 @@
             saveCachedDashboardState(lineProfile.userId, appState);
           }
           renderCaregiverShiftCalendar();
+          renderSelectedShiftSlotsBar();
           renderCaregiverMyShiftsSummary();
           if (appState && appState.user && appState.user.role === "ADMIN") {
             populateAdminView(appState);
